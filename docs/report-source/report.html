@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blood Bank – Final Year Project Report</title>
+<style>
+  @page { size: A4; margin: 25mm 22mm 25mm 30mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color: #111; margin: 0; }
+  p { margin: 0 0 9pt; text-align: justify; hyphens: auto; }
+  h1, h2, h3, h4 { font-family: "Times New Roman", Times, serif; color: #000; break-after: avoid; }
+  .chapter { break-before: page; }
+  .chap-no { text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 2pt; letter-spacing: .5pt; }
+  h1 { text-align: center; font-size: 16pt; margin: 0 0 18pt; text-transform: uppercase; }
+  h2 { font-size: 14pt; margin: 16pt 0 6pt; }
+  h3 { font-size: 12pt; margin: 12pt 0 4pt; }
+  h4 { font-size: 12pt; font-style: italic; font-weight: normal; margin: 8pt 0 3pt; }
+  ul, ol { margin: 0 0 9pt; padding-left: 22pt; }
+  li { margin: 0 0 3pt; text-align: justify; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 4pt; font-size: 10.5pt; line-height: 1.3; }
+  th, td { border: 0.6pt solid #555; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  th { background: #eee; font-weight: bold; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .cap { text-align: center; font-size: 10.5pt; font-weight: bold; margin: 3pt 0 12pt; }
+  figure { margin: 8pt 0 4pt; break-inside: avoid; text-align: center; }
+  figure svg { width: 100%; height: auto; }
+  .tblwrap { break-inside: auto; }
+  code, pre { font-family: Menlo, Consolas, "Courier New", monospace; }
+  code { font-size: 9.5pt; background: #f2f2f2; padding: 0 2pt; }
+  .tree { font-size: 8.6pt; white-space: pre; }
+  .keep { break-inside: avoid; }
+  pre { font-size: 7.9pt; line-height: 1.35; background: #f7f7f7; border: 0.6pt solid #bbb; border-left: 3pt solid #8a1c1c; padding: 6pt 8pt; margin: 4pt 0 4pt; white-space: pre-wrap; word-break: break-word; }
+  .codecap { text-align: center; font-size: 10.5pt; font-weight: bold; margin: 2pt 0 12pt; }
+  .note { border: 0.6pt solid #999; background: #fafafa; padding: 6pt 9pt; font-size: 11pt; margin: 6pt 0 10pt; }
+  .ph { background: #fff3c4; }
+  .center { text-align: center; }
+  .front { break-before: page; }
+  .front h1 { margin-top: 0; }
+  /* cover */
+  .cover { text-align: center; height: 245mm; display: flex; flex-direction: column; justify-content: space-between; padding: 4mm 0; }
+  .cover p { text-align: center; margin: 0; }
+  .cover .big { font-size: 13pt; font-weight: bold; letter-spacing: .5pt; }
+  .cover .title { font-size: 20pt; font-weight: bold; line-height: 1.25; margin: 6pt 0; }
+  .cover .logo { width: 70px; height: 70px; margin: 0 auto; }
+  /* toc */
+  .toc { font-size: 11.5pt; line-height: 1.55; }
+  .toc div { display: flex; align-items: baseline; }
+  .toc .t { white-space: nowrap; overflow: hidden; }
+  .toc .dots { flex: 1; border-bottom: 1pt dotted #666; margin: 0 4pt; transform: translateY(-3pt); }
+  .toc .n { min-width: 20pt; text-align: right; }
+  .toc .l1 { font-weight: bold; margin-top: 4pt; }
+  .toc .l2 { padding-left: 16pt; }
+  .toc .l3 { padding-left: 32pt; font-size: 11pt; }
+  .mk { position: absolute; font-size: 4px; line-height: 1; color: #fff; white-space: nowrap; }
+  .shots { display: flex; justify-content: space-between; gap: 8pt; }
+  .shots div { width: 24%; text-align: center; font-size: 9.5pt; }
+  .shots img { width: 100%; border: 0.6pt solid #999; border-radius: 6pt; }
+  .kw { font-style: italic; }
+  .sig { margin-top: 40pt; display: flex; justify-content: space-between; }
+  .sig div { width: 45%; border-top: 0.6pt solid #000; padding-top: 3pt; text-align: center; font-size: 11pt; }
+  svg text { font-family: Arial, Helvetica, sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<section class="cover">
+  <div>
+    <p class="big ph">[NAME OF UNIVERSITY]</p>
+    <p class="ph">[Name of Faculty / Institute]</p>
+    <p class="big ph" style="margin-top:6pt">[NAME OF COLLEGE]</p>
+    <p class="ph">[College address]</p>
+  </div>
+  <div>
+    <svg class="logo" viewBox="0 0 32 32"><path d="M16 2C16 2 6 14 6 20a10 10 0 0 0 20 0C26 14 16 2 16 2z" fill="#9b1c1c"/></svg>
+    <p style="margin-top:10pt">A Final Year Project Report on</p>
+    <p class="title">BLOOD BANK:<br>A MOBILE BLOOD DONATION AND<br>MANAGEMENT SYSTEM</p>
+  </div>
+  <div>
+    <p>Submitted to the</p>
+    <p class="ph">[Department of Computer Science / IT]</p>
+    <p class="ph">[Name of College]</p>
+    <p style="margin-top:8pt">In partial fulfillment of the requirements for the degree of</p>
+    <p class="ph"><b>[Bachelor of ................................................]</b></p>
+  </div>
+  <div>
+    <p><b>Submitted by</b></p>
+    <p class="ph">[Student Name] &nbsp; ([Roll / Registration No.])</p>
+    <p style="margin-top:8pt"><b>Under the supervision of</b></p>
+    <p class="ph">[Supervisor Name]</p>
+  </div>
+  <div><p class="ph">[Month, Year]</p></div>
+</section>
+
+<!-- ======================= FRONT MATTER ======================= -->
+<section class="front">
+  <span class="mk">@@KEY_rec@@</span>
+  <h1>Supervisor's Recommendation</h1>
+  <p>I hereby recommend that this project report, prepared under my supervision by <span class="ph">[Student Name]</span>, entitled <b>"Blood Bank: A Mobile Blood Donation and Management System"</b>, be accepted in partial fulfillment of the requirements for the degree of <span class="ph">[Bachelor of ...]</span>. To the best of my knowledge, this is an original work in computer science and information technology.</p>
+  <div class="sig" style="justify-content:flex-start"><div style="text-align:left">
+    <span class="ph">[Supervisor Name]</span><br>Supervisor<br><span class="ph">[Department, College]</span>
+  </div></div>
+</section>
+
+<section class="front">
+  <span class="mk">@@KEY_appr@@</span>
+  <h1>Letter of Approval</h1>
+  <p>This is to certify that this project, prepared by <span class="ph">[Student Name]</span>, entitled <b>"Blood Bank: A Mobile Blood Donation and Management System"</b>, in partial fulfillment of the requirements for the degree of <span class="ph">[Bachelor of ...]</span>, has been well studied. In our opinion, it is satisfactory in scope and quality as a project for the required degree.</p>
+  <div class="sig"><div>Supervisor<br><span class="ph">[Name]</span></div><div>Head of Department<br><span class="ph">[Name]</span></div></div>
+  <div class="sig"><div>Internal Examiner<br><span class="ph">[Name]</span></div><div>External Examiner<br><span class="ph">[Name]</span></div></div>
+</section>
+
+<section class="front">
+  <span class="mk">@@KEY_ack@@</span>
+  <h1>Acknowledgement</h1>
+  <p>I would like to express my sincere gratitude to my supervisor, <span class="ph">[Supervisor Name]</span>, for continuous guidance, valuable suggestions and encouragement throughout this project. I am also thankful to <span class="ph">[Head of Department]</span> and all the faculty members of <span class="ph">[Department, College]</span> for providing the knowledge and environment needed to complete this work.</p>
+  <p>I am grateful to the blood bank staff, donors and volunteers who shared how blood is searched for and arranged today, and whose feedback, especially on donor privacy, shaped the design of this system. Finally, I thank my family and friends for their support and patience.</p>
+  <p style="text-align:right;margin-top:24pt"><span class="ph">[Student Name]</span><br><span class="ph">[Roll No.]</span></p>
+</section>
+
+<section class="front">
+  <span class="mk">@@KEY_abs@@</span>
+  <h1>Abstract</h1>
+  <p>When a patient needs blood, families in Nepal still depend mostly on phone calls, personal contacts and social media posts. These methods are slow, often reach donors whose blood group is not compatible or who donated too recently, and publish donors' phone numbers to everyone. Blood bank stock is usually not visible to the public.</p>
+  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list.</p>
+  <p>The system was developed using an incremental model in four releases (v1.0 to v1.3). Twelve API test cases on the live system and twenty unit test cases of the core rules passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
+  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, donor privacy</span></p>
+</section>
+
+<section class="front">
+  <span class="mk">@@KEY_toc@@</span>
+  <h1>Table of Contents</h1>
+  <div class="toc" id="toc">@@TOC@@</div>
+</section>
+
+<section class="front">
+  <span class="mk">@@KEY_lof@@</span>
+  <h1>List of Figures</h1>
+  <div class="toc">@@LOF@@</div>
+  <span class="mk">@@KEY_lot@@</span>
+  <h1 style="margin-top:24pt">List of Tables</h1>
+  <div class="toc">@@LOT@@</div>
+</section>
+
+<section class="front">
+  <span class="mk">@@KEY_abbr@@</span>
+  <h1>List of Abbreviations</h1>
+  <table style="width:75%;margin:0 auto;font-size:11pt">
+    <tbody>
+    <tr><td>API</td><td>Application Programming Interface</td></tr>
+    <tr><td>APK</td><td>Android Package Kit</td></tr>
+    <tr><td>CORS</td><td>Cross-Origin Resource Sharing</td></tr>
+    <tr><td>CRUD</td><td>Create, Read, Update, Delete</td></tr>
+    <tr><td>CSV</td><td>Comma-Separated Values</td></tr>
+    <tr><td>DFD</td><td>Data Flow Diagram</td></tr>
+    <tr><td>ER</td><td>Entity Relationship</td></tr>
+    <tr><td>FEFO</td><td>First Expiry, First Out</td></tr>
+    <tr><td>FK / PK</td><td>Foreign Key / Primary Key</td></tr>
+    <tr><td>HMAC</td><td>Hash-based Message Authentication Code</td></tr>
+    <tr><td>HTTP(S)</td><td>HyperText Transfer Protocol (Secure)</td></tr>
+    <tr><td>JSON</td><td>JavaScript Object Notation</td></tr>
+    <tr><td>JWT</td><td>JSON Web Token</td></tr>
+    <tr><td>REST</td><td>Representational State Transfer</td></tr>
+    <tr><td>SDK</td><td>Software Development Kit</td></tr>
+    <tr><td>SQL</td><td>Structured Query Language</td></tr>
+    <tr><td>TLS</td><td>Transport Layer Security</td></tr>
+    <tr><td>UI / UX</td><td>User Interface / User Experience</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= CHAPTER 1 ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ch1@@</span>
+  <p class="chap-no">CHAPTER 1</p>
+  <h1>Introduction</h1>
+
+  <h2>1.1 Introduction</h2>
+  <p>Blood cannot be manufactured; it can only come from donors. Hospitals and blood banks depend on voluntary donors, and when the right blood group is not in stock, the patient's family has to find a donor themselves, often within hours. In practice this search happens through phone calls, relatives and posts on social media, which spread a request widely but do not check whether a donor can safely give blood to that patient.</p>
+  <p><b>Blood Bank</b> is a mobile blood donation and management system that brings donors, people who need blood and blood bank staff together in one Android application backed by a central database. Donors register their blood group, district, weight and last donation date. The system then knows which donors are compatible with a patient and which of them are eligible to donate today. Families post requests and ask suitable donors directly, and donors decide whether to share their contact details. Staff use the same application to record donations, keep track of stock and its expiry, and issue units to requests.</p>
+
+  <h2>1.2 Problem Statement</h2>
+  <p>The current way of finding blood has the following problems:</p>
+  <ol>
+    <li><b>Slow and unorganised search.</b> Families call many people or post on social media and wait for replies. There is no single place to see who can donate.</li>
+    <li><b>Incompatible or ineligible donors are contacted.</b> Requests reach donors whose blood group is not safe for the patient, or who donated only weeks ago and must wait (about 3 months for men and 4 months for women).</li>
+    <li><b>Donor privacy is not protected.</b> Donor lists and social media posts expose full names and phone numbers to anyone, which leads to unwanted calls and discourages people from registering.</li>
+    <li><b>Stock is not visible.</b> The public and even staff cannot quickly see how many units of each group are available and which units will expire soon, so blood can expire unused.</li>
+    <li><b>Manual records.</b> Donation history and requests are kept on paper or spreadsheets, which makes it hard to know when a donor can give again or whether a request has been fulfilled.</li>
+  </ol>
+
+  <h2>1.3 Objectives</h2>
+  <p>The main objective of this project is to develop a mobile system that makes finding safe blood faster while protecting donors' privacy. The specific objectives are:</p>
+  <ol>
+    <li>To develop an Android application where users can register as blood donors and find donors who are both compatible with a patient's blood group and eligible to donate today.</li>
+    <li>To allow people who need blood to post requests, ask donors to donate, and track how many units have been received.</li>
+    <li>To protect donor privacy by showing only limited public details and sharing phone numbers only after a donor accepts a request.</li>
+    <li>To provide blood bank staff with tools to record donations, manage stock with expiry dates, issue units safely and manage users.</li>
+  </ol>
+
+  <h2>1.4 Scope and Limitations</h2>
+  <h3>1.4.1 Scope</h3>
+  <ul>
+    <li>Covers all 77 districts of Nepal and all eight ABO/Rh blood groups (A+, A−, B+, B−, AB+, AB−, O+, O−).</li>
+    <li>Three types of users: general users (people who need blood), donors and blood bank staff (administrators).</li>
+    <li>Donor registration, eligibility checking, compatible donor search, blood requests, ask-to-donate with consent, stock management, donation records, user management and CSV export.</li>
+    <li>Works on Android 5.0 and newer; recently viewed screens are cached so the app opens instantly and works on weak connections.</li>
+    <li>A public website for downloading the app, with a demo video, installation guide and donor information.</li>
+  </ul>
+  <h3>1.4.2 Limitations</h3>
+  <ul>
+    <li>The app is built for Android only; there is no iOS or full web version.</li>
+    <li>There are no push notifications; donors see new asks when they open the app.</li>
+    <li>Phone numbers are not verified by SMS one-time password at registration.</li>
+    <li>Medical eligibility is checked only by age, weight, donation gap and availability; final screening is still done by blood bank staff.</li>
+    <li>The system manages one blood bank's stock and is not integrated with hospital systems.</li>
+    <li>The interface is in English only.</li>
+  </ul>
+
+  <h2>1.5 Development Methodology</h2>
+  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy, came from users after the first release.</p>
+  <figure>
+  <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <rect x="5" y="10" width="590" height="30" fill="#f3f3f3" stroke="#555"/>
+    <text x="300" y="30" font-size="12" text-anchor="middle" font-weight="bold">Overall planning: requirements, architecture and database design</text>
+    <g font-size="10.5">
+      <rect x="5" y="60" width="135" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="72" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 1 (v1.0)</text>
+      <text x="14" y="98">Accounts, login</text><text x="14" y="114">Donor profiles</text><text x="14" y="130">Find donors</text><text x="14" y="146">Blood requests</text><text x="14" y="162">Stock, donations</text><text x="14" y="178">Download website</text>
+      <rect x="155" y="60" width="135" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="222" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 2 (v1.1)</text>
+      <text x="164" y="98">Offline cache</text><text x="164" y="114">Update banner</text><text x="164" y="130">Share requests</text><text x="164" y="146">Staff tools, CSV</text><text x="164" y="162">All 77 districts</text><text x="164" y="178">Delete account</text>
+      <rect x="305" y="60" width="135" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="372" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 3 (v1.2)</text>
+      <text x="314" y="98">Privacy by design</text><text x="314" y="114">Masked names</text><text x="314" y="130">Ask to donate</text><text x="314" y="146">Accept / decline</text><text x="314" y="162">Private contacts</text><text x="314" y="178">Demo video</text>
+      <rect x="455" y="60" width="140" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="525" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
+      <text x="464" y="98">Move to owner's</text><text x="464" y="114">cloud accounts</text><text x="464" y="130">Data migration</text><text x="464" y="146">Old-app redirect</text><text x="464" y="162">Handover guide</text>
+    </g>
+    <path d="M140,125 L153,125" stroke="#333" marker-end="url(#a1)"/><path d="M290,125 L303,125" stroke="#333" marker-end="url(#a1)"/><path d="M440,125 L453,125" stroke="#333" marker-end="url(#a1)"/>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_incremental@@ Incremental development model used in the project</p>
+  <p>Each increment followed the cycle: <i>analysis → design → implementation → testing → deployment</i>. The release script (Section 4.7) made every deployment a single command, so increments could be delivered quickly.</p>
+
+  <h2>1.6 Report Organization</h2>
+  <p><b>Chapter 1</b> introduces the project, the problem, objectives, scope and methodology. <b>Chapter 2</b> describes the background concepts and reviews existing systems. <b>Chapter 3</b> analyses the requirements and feasibility and models the data and processes. <b>Chapter 4</b> presents the system design: architecture, database, API, algorithms and interfaces. <b>Chapter 5</b> explains the implementation, tools, development steps and testing. <b>Chapter 6</b> concludes the report and suggests future work. The appendices contain the setup guide and the full database schema.</p>
+</section>
+
+<!-- ======================= CHAPTER 2 ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ch2@@</span>
+  <p class="chap-no">CHAPTER 2</p>
+  <h1>Background Study and Literature Review</h1>
+
+  <h2>2.1 Background Study</h2>
+  <h3>2.1.1 Blood Groups and Compatibility</h3>
+  <p>Human blood is classified by the ABO system (A, B, AB, O) and the Rh factor (positive or negative), giving eight groups. For red blood cell transfusion, a patient can receive only from donor groups whose cells do not carry antigens the patient's body would attack. O-negative can give to every group and is called the universal donor; AB-positive can receive from every group and is called the universal recipient. The system uses the compatibility table below for matching donors and for issuing stock.</p>
+  <table>
+    <thead><tr><th>Patient (recipient)</th><th>Can receive red cells from</th><th>Patient</th><th>Can receive red cells from</th></tr></thead>
+    <tbody>
+      <tr><td>O−</td><td>O−</td><td>B−</td><td>B−, O−</td></tr>
+      <tr><td>O+</td><td>O+, O−</td><td>B+</td><td>B+, B−, O+, O−</td></tr>
+      <tr><td>A−</td><td>A−, O−</td><td>AB−</td><td>AB−, A−, B−, O−</td></tr>
+      <tr><td>A+</td><td>A+, A−, O+, O−</td><td>AB+</td><td>All eight groups</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_compat@@ Red cell compatibility used by the system</p>
+
+  <h3>2.1.2 Donor Eligibility</h3>
+  <p>Blood donor selection guidelines, such as those of the World Health Organization [1], require a minimum age and body weight and a minimum interval between whole blood donations so the donor's iron stores can recover. Based on commonly used guidelines, the system applies these rules: age between 18 and 65 years, weight of at least 45 kg, at least 90 days between donations for men and 120 days for women, and the donor must have marked themselves as available. Whole blood stored in CPDA-1 anticoagulant can be kept for 35 days, so stock lots in the system expire 35 days after collection.</p>
+
+  <h3>2.1.3 Technologies and Concepts</h3>
+  <ul>
+    <li><b>Cross-platform mobile development:</b> Flutter is Google's open-source UI toolkit that compiles a single Dart code base to native Android (and iOS) apps [2].</li>
+    <li><b>REST API:</b> an architectural style where the client and server exchange resources over HTTP using methods such as GET, POST, PUT, PATCH and DELETE, usually in JSON format.</li>
+    <li><b>Serverless computing:</b> code runs on a provider's infrastructure only when a request arrives, so there is no server to maintain. Cloudflare Workers run JavaScript at data centres around the world [4].</li>
+    <li><b>Relational database:</b> PostgreSQL is an open-source relational database with strong support for constraints, transactions and SQL [5]. Neon provides PostgreSQL as a managed serverless service [6].</li>
+    <li><b>Token-based authentication:</b> a JSON Web Token (JWT) is a signed token that proves who the user is on each request without server-side sessions [7]. Passwords are stored as salted <i>scrypt</i> hashes [8], a slow hash designed to resist brute-force attacks.</li>
+  </ul>
+
+  <h2>2.2 Literature Review</h2>
+  <p>Existing approaches to finding blood can be grouped into four kinds:</p>
+  <ol>
+    <li><b>Manual registers at blood banks and hospitals.</b> Blood banks keep donor lists and stock records on paper or spreadsheets. These records are reliable for staff but are not available to families who are searching for blood, and checking when a donor can give again must be done by hand.</li>
+    <li><b>Social media and messaging groups.</b> Requests are posted on social networks and chat groups and shared widely. This reaches many people quickly, but it does not check compatibility or eligibility, the information quickly becomes outdated, and the patient's and donors' phone numbers become public.</li>
+    <li><b>Web-based blood bank management systems.</b> Many systems, including academic projects, are built as websites (commonly using PHP and MySQL) for staff to manage donors and stock. They usually require a computer, focus on staff rather than the public, and often list donors with full contact details.</li>
+    <li><b>Donor directory mobile apps.</b> Some apps let donors register and let anyone search by blood group. Most show full names and phone numbers publicly and do not consider the gap since the last donation, so searchers contact donors who cannot donate.</li>
+  </ol>
+  <p>From this review, the gaps are: no combination of public search with staff stock management in one place, little use of compatibility and eligibility rules when searching, and weak protection of donors' personal data. The proposed system addresses these gaps, as summarised below.</p>
+  <table>
+    <thead><tr><th>Feature</th><th>Manual / social media</th><th>Typical web system</th><th>Typical donor app</th><th>Proposed system</th></tr></thead>
+    <tbody>
+      <tr><td>Search compatible donors by group</td><td>No</td><td>Partly</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Checks eligibility (age, weight, last donation)</td><td>No</td><td>Partly</td><td>Rarely</td><td>Yes</td></tr>
+      <tr><td>Donor phone shared only with consent</td><td>No</td><td>No</td><td>Rarely</td><td>Yes</td></tr>
+      <tr><td>Blood requests with progress tracking</td><td>No</td><td>Partly</td><td>Partly</td><td>Yes</td></tr>
+      <tr><td>Stock with expiry and safe issuing</td><td>Manual</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Usable on a phone, works on weak networks</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_compare@@ Comparison of existing approaches with the proposed system</p>
+</section>
+
+<!-- ======================= CHAPTER 3 ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ch3@@</span>
+  <p class="chap-no">CHAPTER 3</p>
+  <h1>System Analysis</h1>
+
+  <h2>3.1 Requirement Analysis</h2>
+  <h3>3.1.1 Functional Requirements</h3>
+  <table>
+    <thead><tr><th style="width:10%">ID</th><th>Requirement</th><th style="width:18%">User</th></tr></thead>
+    <tbody>
+      <tr><td>FR-1</td><td>Register an account with full name, phone number and password; log in and change password.</td><td>All</td></tr>
+      <tr><td>FR-2</td><td>Create, edit or delete a donor profile (blood group, gender, date of birth, weight, district, last donation, availability).</td><td>Donor</td></tr>
+      <tr><td>FR-3</td><td>Show whether a donor can donate today and the date they can donate again.</td><td>Donor</td></tr>
+      <tr><td>FR-4</td><td>Find donors by patient blood group (compatible groups), district and "can donate now".</td><td>User</td></tr>
+      <tr><td>FR-5</td><td>Post a blood request (patient, group, units, component, hospital, district, urgency, needed-by date) and see its progress.</td><td>User</td></tr>
+      <tr><td>FR-6</td><td>Ask a donor to donate; the donor accepts or declines; contact details are shared only after acceptance.</td><td>User, Donor</td></tr>
+      <tr><td>FR-7</td><td>Offer to help on any open request.</td><td>Donor</td></tr>
+      <tr><td>FR-8</td><td>Share a request to WhatsApp, Viber, Facebook and other apps.</td><td>User</td></tr>
+      <tr><td>FR-9</td><td>Record donations, add and discard stock lots, and issue units from stock to a request.</td><td>Staff</td></tr>
+      <tr><td>FR-10</td><td>View dashboard statistics: donors, eligible donors, open and critical requests, stock by group, units expiring within 7 days.</td><td>All / Staff</td></tr>
+      <tr><td>FR-11</td><td>Manage users: search users, reset forgotten passwords, give or remove staff access.</td><td>Staff</td></tr>
+      <tr><td>FR-12</td><td>Export the donor list as a CSV file for spreadsheets.</td><td>Staff</td></tr>
+      <tr><td>FR-13</td><td>Delete own account and personal data.</td><td>All</td></tr>
+      <tr><td>FR-14</td><td>Notify the user in the app when a newer version is available.</td><td>All</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_fr@@ Functional requirements</p>
+
+  <h4>Use Case Diagram</h4>
+  <figure>
+  <svg viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg">
+    <rect x="115" y="8" width="370" height="455" fill="none" stroke="#333" stroke-width="1.2"/>
+    <text x="300" y="26" text-anchor="middle" font-size="12" font-weight="bold">Blood Bank System</text>
+    <g fill="#fff" stroke="#8a1c1c" font-size="10.5">
+      <ellipse cx="208" cy="60" rx="80" ry="15"/><ellipse cx="208" cy="100" rx="80" ry="15"/><ellipse cx="208" cy="150" rx="80" ry="15"/>
+      <ellipse cx="208" cy="190" rx="80" ry="15"/><ellipse cx="208" cy="230" rx="80" ry="15"/><ellipse cx="208" cy="270" rx="80" ry="15"/><ellipse cx="208" cy="310" rx="80" ry="15"/>
+      <ellipse cx="392" cy="60" rx="80" ry="15"/><ellipse cx="392" cy="100" rx="80" ry="15"/><ellipse cx="392" cy="140" rx="80" ry="15"/><ellipse cx="392" cy="180" rx="80" ry="15"/>
+      <ellipse cx="392" cy="270" rx="80" ry="15"/><ellipse cx="392" cy="310" rx="80" ry="15"/><ellipse cx="392" cy="350" rx="80" ry="15"/><ellipse cx="392" cy="390" rx="80" ry="15"/><ellipse cx="392" cy="430" rx="80" ry="15"/>
+    </g>
+    <g font-size="10" text-anchor="middle">
+      <text x="208" y="64">Register account</text><text x="208" y="104">Log in</text><text x="208" y="154">Find compatible donors</text>
+      <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile / password</text>
+      <text x="392" y="64">Create donor profile</text><text x="392" y="104">Set availability</text><text x="392" y="144">Accept / decline ask</text><text x="392" y="184">Offer help on request</text>
+      <text x="392" y="274">Record donation</text><text x="392" y="314">Manage stock / issue units</text><text x="392" y="354">Manage users</text><text x="392" y="394">Export donor list (CSV)</text><text x="392" y="434">View dashboard</text>
+    </g>
+    <g stroke="#111" fill="none" stroke-width="1.2">
+      <circle cx="45" cy="62" r="8"/><path d="M45,70 v20 M33,78 h24 M45,90 l-10,14 M45,90 l10,14"/>
+      <circle cx="45" cy="202" r="8"/><path d="M45,210 v20 M33,218 h24 M45,230 l-10,14 M45,230 l10,14"/>
+      <circle cx="555" cy="92" r="8"/><path d="M555,100 v20 M543,108 h24 M555,120 l-10,14 M555,120 l10,14"/>
+      <circle cx="555" cy="322" r="8"/><path d="M555,330 v20 M543,338 h24 M555,350 l-10,14 M555,350 l10,14"/>
+    </g>
+    <g font-size="11" text-anchor="middle" font-weight="bold"><text x="45" y="120">Guest</text><text x="45" y="260">User</text><text x="555" y="150">Donor</text><text x="555" y="380">Staff</text></g>
+    <g stroke="#555" stroke-width=".8">
+      <path d="M58,80 L128,60"/><path d="M58,82 L128,100"/>
+      <path d="M58,220 L128,150"/><path d="M58,220 L128,190"/><path d="M58,220 L128,230"/><path d="M58,220 L128,270"/><path d="M58,220 L128,310"/>
+      <path d="M542,110 L472,60"/><path d="M542,110 L472,100"/><path d="M542,110 L472,140"/><path d="M542,110 L472,180"/>
+      <path d="M542,340 L472,270"/><path d="M542,340 L472,310"/><path d="M542,340 L472,350"/><path d="M542,340 L472,390"/><path d="M542,340 L472,430"/>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_usecase@@ Use case diagram</p>
+  <p>A <b>Guest</b> can only register or log in. Every logged-in person is a <b>User</b>. A <b>Donor</b> is a user with a donor profile, and <b>Staff</b> (administrator) is a user with the admin role; both can also perform all user use cases.</p>
+
+  <table>
+    <thead><tr><th style="width:22%">Use case</th><th>Ask donor to donate</th></tr></thead>
+    <tbody>
+      <tr><td>Actors</td><td>User (requester), Donor</td></tr>
+      <tr><td>Pre-condition</td><td>The requester is logged in; the donor has consented and is available.</td></tr>
+      <tr><td>Main flow</td><td>1. Requester searches donors for the patient's group. 2. The system lists compatible donors with masked names. 3. Requester taps <i>Ask</i>, links an open request or writes a message (at least 10 characters). 4. The system checks compatibility and the daily limit (15 asks per day) and saves the ask as <i>Pending</i>. 5. The donor sees the ask and taps <i>Accept</i>. 6. The system shares the donor's name and phone with the requester and the requester's phone with the donor.</td></tr>
+      <tr><td>Alternate flow</td><td>5a. The donor declines: the requester sees "not available" and is not allowed to ask the same donor again for 3 days. The requester may also cancel a pending ask.</td></tr>
+      <tr><td>Post-condition</td><td>The ask is Accepted, Declined or Cancelled; an accepted ask linked to a request also counts as an offer on that request.</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_ucdesc@@ Use case description: Ask donor to donate</p>
+
+  <h3>3.1.2 Non-Functional Requirements</h3>
+  <table>
+    <thead><tr><th style="width:22%">Quality</th><th>Requirement and how it is met</th></tr></thead>
+    <tbody>
+      <tr><td>Performance</td><td>API answers within about one second from Nepal. The API is placed in the same cloud region as the database (US East 2), which reduced each request from 3–4 s to under 1 s.</td></tr>
+      <tr><td>Security</td><td>HTTPS only; passwords hashed with scrypt and a random salt; signed tokens valid for 60 days; login locked for 10 minutes after 8 wrong attempts; staff-only routes checked on the server; database secrets kept outside the code.</td></tr>
+      <tr><td>Privacy</td><td>Public donor view limited to "First L.", group, district and eligibility; contact shared only after consent; patients' full names and family phone numbers shown only to the request owner, staff and responding donors; users can delete their own data.</td></tr>
+      <tr><td>Usability</td><td>Simple bottom-tab navigation, plain-language error messages, large tap targets and one-tap call and share.</td></tr>
+      <tr><td>Availability</td><td>Serverless hosting with no single server to fail; the app caches recent screens to work on weak connections.</td></tr>
+      <tr><td>Data integrity</td><td>Database CHECK, UNIQUE and FOREIGN KEY constraints; stock is issued inside a transaction with row locking.</td></tr>
+      <tr><td>Maintainability</td><td>One shared API core used by both the cloud Worker and a local Node.js server; the full release is one script.</td></tr>
+      <tr><td>Compatibility</td><td>Android 5.0 and newer; separate 64-bit and 32-bit APKs for older phones.</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_nfr@@ Non-functional requirements</p>
+
+  <h2>3.2 Feasibility Study</h2>
+  <h3>3.2.1 Technical Feasibility</h3>
+  <p>All technologies used (Flutter, Dart, JavaScript, PostgreSQL) are open source, well documented and widely used. Development needs only a laptop with the Flutter SDK, Node.js and the Android SDK. The hosting services provide command-line deployment, so the project is technically feasible.</p>
+  <h3>3.2.2 Operational Feasibility</h3>
+  <p>Most people in Nepal use Android smartphones, and the app needs only a phone number and a password to start. Staff do their work from the same app, so no separate computer system or training on new hardware is required.</p>
+  <h3>3.2.3 Economic Feasibility</h3>
+  <p>Development tools are free. Cloudflare Workers' free plan allows 100,000 requests per day, and Neon offers a free PostgreSQL tier, which is enough for a single blood bank. The app is distributed as an APK from the project's website, so there is no app store fee. A custom domain name is optional, at roughly Rs 1,500 per year.</p>
+  <h3>3.2.4 Schedule Feasibility</h3>
+  <p>The work was divided into phases that fit within the academic session, as shown in the Gantt chart.</p>
+  <figure>
+  <svg viewBox="0 0 600 230" xmlns="http://www.w3.org/2000/svg">
+    <g font-size="10">
+      <text x="5" y="20" font-weight="bold">Task</text>
+      <g text-anchor="middle" font-weight="bold">
+        <text x="245" y="20">W1</text><text x="275" y="20">W2</text><text x="305" y="20">W3</text><text x="335" y="20">W4</text><text x="365" y="20">W5</text><text x="395" y="20">W6</text><text x="425" y="20">W7</text><text x="455" y="20">W8</text><text x="485" y="20">W9</text><text x="515" y="20">W10</text><text x="545" y="20">W11</text><text x="575" y="20">W12</text>
+      </g>
+      <g stroke="#ddd"><path d="M230,28 V222 M260,28 V222 M290,28 V222 M320,28 V222 M350,28 V222 M380,28 V222 M410,28 V222 M440,28 V222 M470,28 V222 M500,28 V222 M530,28 V222 M560,28 V222 M590,28 V222"/></g>
+      <text x="5" y="47">Requirement analysis, literature review</text><rect x="231" y="36" width="58" height="14" fill="#8a1c1c"/>
+      <text x="5" y="72">System design (database, API, UI)</text><rect x="291" y="61" width="58" height="14" fill="#8a1c1c"/>
+      <text x="5" y="97">Backend API and database</text><rect x="321" y="86" width="88" height="14" fill="#8a1c1c"/>
+      <text x="5" y="122">Mobile app (Flutter)</text><rect x="351" y="111" width="118" height="14" fill="#8a1c1c"/>
+      <text x="5" y="147">Website and deployment</text><rect x="441" y="136" width="58" height="14" fill="#8a1c1c"/>
+      <text x="5" y="172">Testing and fixes</text><rect x="441" y="161" width="88" height="14" fill="#8a1c1c"/>
+      <text x="5" y="197">Documentation and report</text><rect x="231" y="186" width="358" height="14" fill="#c9a0a0"/>
+      <text x="5" y="219" font-style="italic" fill="#555">Dark: main work. Light: ongoing.</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_gantt@@ Gantt chart of the project schedule</p>
+  <p class="note">Adjust the week numbers in the Gantt chart to your actual project dates before submission.</p>
+
+  <h2>3.3 Analysis</h2>
+  <h3>3.3.1 Data Modelling: Entity Relationship Diagram</h3>
+  <p>The system has eight entities. <i>users</i> are people who log in. A user can have at most one <i>donors</i> profile. Users post <i>requests</i> and send <i>donor_asks</i> to donors. Donors answer requests through <i>request_responses</i> and give <i>donations</i>. Donations create <i>stock_lots</i>, and units given out from lots to requests are recorded as <i>stock_issues</i>.</p>
+  <figure>
+  <svg viewBox="0 0 600 560" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+    <g stroke="#555" stroke-width="1" fill="none">
+      <path d="M90,40 V18 H510 V40"/>
+      <path d="M165,90 H225"/><path d="M375,90 H435"/>
+      <path d="M140,148 L262,262"/>
+      <path d="M300,148 V262"/>
+      <path d="M375,320 H435"/><path d="M225,320 H165"/>
+      <path d="M470,148 V238 H120 V262"/>
+      <path d="M90,374 V440"/><path d="M165,490 H225"/><path d="M300,378 V440"/>
+      <path d="M510,148 V262"/>
+    </g>
+    <g font-size="10" font-weight="bold" fill="#8a1c1c">
+      <text x="80" y="36">1</text><text x="500" y="36">0..1</text>
+      <text x="168" y="85">1</text><text x="214" y="85">N</text><text x="424" y="85">1</text><text x="378" y="85">N</text>
+      <text x="148" y="164">1</text><text x="246" y="258">N</text>
+      <text x="304" y="162">N</text><text x="304" y="258">0..1</text>
+      <text x="378" y="315">1</text><text x="424" y="315">N</text><text x="214" y="315">1</text><text x="168" y="315">N</text>
+      <text x="474" y="162">1</text><text x="124" y="258">N</text>
+      <text x="94" y="390">0..1</text><text x="94" y="436">N</text><text x="168" y="485">1</text><text x="214" y="485">N</text>
+      <text x="304" y="392">1</text><text x="304" y="436">N</text>
+      <text x="514" y="162">1</text><text x="514" y="258">N</text>
+    </g>
+    <!-- entity helper: header + rows -->
+    <g>
+      <rect x="15" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="15" y="40" width="150" height="18" fill="#8a1c1c"/>
+      <text x="90" y="53" text-anchor="middle" fill="#fff" font-weight="bold">users</text>
+      <text x="20" y="72"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="86">full_name</text><text x="20" y="100">phone (unique)</text><text x="20" y="114">password_hash</text><text x="20" y="128">role (user / admin)</text><text x="20" y="142">created_at</text>
+    </g>
+    <g>
+      <rect x="225" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="225" y="40" width="150" height="18" fill="#8a1c1c"/>
+      <text x="300" y="53" text-anchor="middle" fill="#fff" font-weight="bold">donor_asks</text>
+      <text x="230" y="72"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="86"><tspan font-weight="bold">FK</tspan> requester_id → users</text><text x="230" y="100"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="230" y="114"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="230" y="128">message, status</text><text x="230" y="142">created_at, responded_at</text>
+    </g>
+    <g>
+      <rect x="435" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="435" y="40" width="150" height="18" fill="#8a1c1c"/>
+      <text x="510" y="53" text-anchor="middle" fill="#fff" font-weight="bold">donors</text>
+      <text x="440" y="72"><tspan font-weight="bold">PK</tspan> id</text><text x="440" y="86"><tspan font-weight="bold">FK</tspan> user_id → users (unique)</text><text x="440" y="100">full_name, phone, email</text><text x="440" y="114">blood_group, gender, dob</text><text x="440" y="128">weight_kg, district, address</text><text x="440" y="142">last_donation, available …</text>
+    </g>
+    <g>
+      <rect x="15" y="262" width="150" height="112" fill="#fff" stroke="#333"/><rect x="15" y="262" width="150" height="18" fill="#8a1c1c"/>
+      <text x="90" y="275" text-anchor="middle" fill="#fff" font-weight="bold">donations</text>
+      <text x="20" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="308"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="20" y="322"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="20" y="336"><tspan font-weight="bold">FK</tspan> recorded_by → users</text><text x="20" y="350">donated_on, units</text><text x="20" y="364">location, hemoglobin</text>
+    </g>
+    <g>
+      <rect x="225" y="262" width="150" height="116" fill="#fff" stroke="#333"/><rect x="225" y="262" width="150" height="18" fill="#8a1c1c"/>
+      <text x="300" y="275" text-anchor="middle" fill="#fff" font-weight="bold">requests</text>
+      <text x="230" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="308"><tspan font-weight="bold">FK</tspan> user_id → users</text><text x="230" y="322">patient_name, blood_group</text><text x="230" y="336">units, component, hospital</text><text x="230" y="350">district, contact_name/phone</text><text x="230" y="364">urgency, needed_by, status</text>
+    </g>
+    <g>
+      <rect x="435" y="262" width="150" height="84" fill="#fff" stroke="#333"/><rect x="435" y="262" width="150" height="18" fill="#8a1c1c"/>
+      <text x="510" y="275" text-anchor="middle" fill="#fff" font-weight="bold">request_responses</text>
+      <text x="440" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="440" y="308"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="440" y="322"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="440" y="336">message, created_at</text>
+    </g>
+    <g>
+      <rect x="15" y="440" width="150" height="112" fill="#fff" stroke="#333"/><rect x="15" y="440" width="150" height="18" fill="#8a1c1c"/>
+      <text x="90" y="453" text-anchor="middle" fill="#fff" font-weight="bold">stock_lots</text>
+      <text x="20" y="472"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="486"><tspan font-weight="bold">FK</tspan> donation_id → donations</text><text x="20" y="500">blood_group, units</text><text x="20" y="514">collected_on, expires_on</text><text x="20" y="528">source</text><text x="20" y="542">discarded</text>
+    </g>
+    <g>
+      <rect x="225" y="440" width="150" height="112" fill="#fff" stroke="#333"/><rect x="225" y="440" width="150" height="18" fill="#8a1c1c"/>
+      <text x="300" y="453" text-anchor="middle" fill="#fff" font-weight="bold">stock_issues</text>
+      <text x="230" y="472"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="486"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="230" y="500"><tspan font-weight="bold">FK</tspan> lot_id → stock_lots</text><text x="230" y="514"><tspan font-weight="bold">FK</tspan> issued_by → users</text><text x="230" y="528">blood_group, units</text><text x="230" y="542">issued_at</text>
+    </g>
+    <g font-size="9" fill="#444" font-style="italic">
+      <text x="400" y="420">Relationships</text>
+      <text x="400" y="436">users 1 — 0..1 donors (profile)</text>
+      <text x="400" y="450">users 1 — N requests, donor_asks</text>
+      <text x="400" y="464">donors 1 — N donor_asks, donations,</text>
+      <text x="400" y="478">          request_responses</text>
+      <text x="400" y="492">requests 1 — N responses, donations,</text>
+      <text x="400" y="506">          stock_issues, donor_asks</text>
+      <text x="400" y="520">donations 1 — 0..1 stock_lots</text>
+      <text x="400" y="534">stock_lots 1 — N stock_issues</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_er@@ Entity relationship (ER) diagram</p>
+
+  <h3>3.3.2 Process Modelling: Data Flow Diagrams</h3>
+  <p>The context diagram (Level 0) shows the whole system as one process and the external entities that exchange data with it.</p>
+  <figure>
+  <svg viewBox="0 0 600 260" xmlns="http://www.w3.org/2000/svg" font-size="10">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <circle cx="300" cy="125" r="70" fill="#fff" stroke="#8a1c1c" stroke-width="1.5"/>
+    <text x="300" y="118" text-anchor="middle" font-weight="bold" font-size="12">0.0</text>
+    <text x="300" y="135" text-anchor="middle" font-weight="bold" font-size="12">Blood Bank System</text>
+    <rect x="10" y="105" width="110" height="40" fill="#f3f3f3" stroke="#333"/><text x="65" y="122" text-anchor="middle" font-weight="bold">User</text><text x="65" y="137" text-anchor="middle">(needs blood)</text>
+    <rect x="480" y="25" width="110" height="40" fill="#f3f3f3" stroke="#333"/><text x="535" y="50" text-anchor="middle" font-weight="bold">Donor</text>
+    <rect x="480" y="190" width="110" height="40" fill="#f3f3f3" stroke="#333"/><text x="535" y="208" text-anchor="middle" font-weight="bold">Staff</text><text x="535" y="222" text-anchor="middle">(blood bank)</text>
+    <g stroke="#333" fill="none">
+      <path d="M120,112 L230,112" marker-end="url(#a2)"/><path d="M230,140 L120,140" marker-end="url(#a2)"/>
+      <path d="M480,45 L352,78" marker-end="url(#a2)"/><path d="M362,96 L480,58" marker-end="url(#a2)"/>
+      <path d="M480,200 L356,165" marker-end="url(#a2)"/><path d="M346,182 L480,220" marker-end="url(#a2)"/>
+    </g>
+    <g font-size="9" fill="#222">
+      <text x="128" y="105">login, search, request, ask</text><text x="128" y="155">masked donors, contacts</text>
+      <text x="400" y="30" text-anchor="middle">profile, availability,</text><text x="400" y="42" text-anchor="middle">accept / decline</text>
+      <text x="440" y="100" text-anchor="middle">asks, eligibility</text>
+      <text x="395" y="160">donations, stock, users</text>
+      <text x="380" y="235">dashboard, CSV export</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_dfd0@@ Context diagram (Level 0 DFD)</p>
+
+  <figure>
+  <svg viewBox="0 0 600 450" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <rect x="10" y="168" width="75" height="36" fill="#f3f3f3" stroke="#333"/><text x="47" y="190" text-anchor="middle" font-weight="bold">User</text>
+    <rect x="510" y="42" width="80" height="36" fill="#f3f3f3" stroke="#333"/><text x="550" y="64" text-anchor="middle" font-weight="bold">Donor</text>
+    <rect x="510" y="302" width="80" height="36" fill="#f3f3f3" stroke="#333"/><text x="550" y="324" text-anchor="middle" font-weight="bold">Staff</text>
+    <g fill="#fff" stroke="#8a1c1c" stroke-width="1.3">
+      <circle cx="200" cy="60" r="38"/><circle cx="400" cy="60" r="38"/>
+      <circle cx="200" cy="186" r="38"/><circle cx="400" cy="186" r="38"/>
+      <circle cx="200" cy="320" r="38"/><circle cx="400" cy="320" r="38"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="200" y="56" font-weight="bold">1.0</text><text x="200" y="70">Authenticate</text>
+      <text x="400" y="52" font-weight="bold">2.0</text><text x="400" y="65">Manage donor</text><text x="400" y="77">profile</text>
+      <text x="200" y="182" font-weight="bold">3.0</text><text x="200" y="196">Find donors</text>
+      <text x="400" y="178" font-weight="bold">5.0</text><text x="400" y="191">Ask and</text><text x="400" y="203">respond</text>
+      <text x="200" y="312" font-weight="bold">4.0</text><text x="200" y="325">Manage</text><text x="200" y="337">requests</text>
+      <text x="400" y="312" font-weight="bold">6.0</text><text x="400" y="325">Manage stock</text><text x="400" y="337">and donations</text>
+    </g>
+    <g stroke="#333" fill="#fff">
+      <path d="M250,24 H350 M250,44 H350 M272,24 V44"/>
+      <path d="M250,112 H350 M250,132 H350 M272,112 V132"/>
+      <path d="M440,252 H545 M440,272 H545 M462,252 V272"/>
+      <path d="M250,300 H350 M250,320 H350 M272,300 V320"/>
+      <path d="M350,410 H455 M350,430 H455 M372,410 V430"/>
+    </g>
+    <g font-size="9"><text x="255" y="38">D1</text><text x="278" y="38">users</text><text x="255" y="126">D2</text><text x="278" y="126">donors</text>
+      <text x="445" y="266">D4</text><text x="468" y="266">donor_asks</text><text x="255" y="314">D3</text><text x="278" y="314">requests</text>
+      <text x="355" y="424">D5</text><text x="378" y="424">stock, donations</text></g>
+    <g stroke="#333" fill="none">
+      <path d="M60,168 L172,84" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M85,186 L160,186" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M60,204 L172,294" marker-end="url(#a3)"/>
+      <path d="M70,204 C120,262 300,262 366,206" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M238,52 L248,40" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M375,90 L342,111" marker-end="url(#a3)"/>
+      <path d="M262,134 L226,160" marker-end="url(#a3)"/>
+      <path d="M338,134 L370,162" marker-end="url(#a3)"/>
+      <path d="M430,210 L470,250" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M238,318 L248,312" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M362,314 L352,312" marker-end="url(#a3)"/>
+      <path d="M400,358 L400,408" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M510,60 L440,60" marker-end="url(#a3)"/>
+      <path d="M520,78 L428,160" marker-end="url(#a3)" marker-start="url(#a3)"/>
+      <path d="M510,320 L440,320" marker-end="url(#a3)"/>
+    </g>
+    <g font-size="8.5" fill="#222">
+      <text x="40" y="118">phone, password /</text><text x="60" y="130">token</text>
+      <text x="92" y="180">group, district</text><text x="92" y="200">masked list</text>
+      <text x="50" y="262">request details</text>
+      <text x="190" y="275">ask / donor contact after accept</text>
+      <text x="474" y="54">profile</text>
+      <text x="480" y="128">accept /</text><text x="480" y="140">decline</text>
+      <text x="445" y="314">donation,</text><text x="445" y="345">stock, issue</text>
+      <text x="300" y="152" text-anchor="middle">read donors</text>
+      <text x="296" y="348">update status</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_dfd1@@ Level 1 DFD</p>
+  <p>In the Level 1 DFD, process 1.0 checks login details against D1. Process 2.0 lets a donor maintain their profile in D2. Process 3.0 reads compatible, available donors from D2 and returns a masked list. Process 4.0 stores requests in D3. Process 5.0 stores asks in D4 and returns contact details only after acceptance. Process 6.0 lets staff record donations and stock in D5 and updates the request status in D3.</p>
+</section>
+
+<!-- ======================= CHAPTER 4 ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ch4@@</span>
+  <p class="chap-no">CHAPTER 4</p>
+  <h1>System Design</h1>
+
+  <h2>4.1 System Architecture</h2>
+  <p>The system follows a three-tier client–server architecture. The <b>presentation tier</b> is the Flutter Android app. The <b>application tier</b> is the REST API running as a Cloudflare Worker, which holds all business rules and security checks. The <b>data tier</b> is a PostgreSQL database on Neon. A second Worker serves the public download website, the APK files and a <code>version.json</code> file that the app reads to show an update banner.</p>
+  <figure>
+  <svg viewBox="0 0 600 330" xmlns="http://www.w3.org/2000/svg" font-size="10">
+    <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g font-size="10.5" font-weight="bold" fill="#555" text-anchor="middle"><text x="85" y="16">Presentation tier</text><text x="300" y="16">Application tier (Cloudflare)</text><text x="520" y="16">Data tier (Neon)</text></g>
+    <rect x="10" y="30" width="150" height="190" rx="6" fill="#fafafa" stroke="#333"/>
+    <rect x="45" y="42" width="80" height="120" rx="10" fill="#fff" stroke="#333"/><rect x="53" y="56" width="64" height="88" fill="#f4e6e6" stroke="#8a1c1c"/>
+    <text x="85" y="94" text-anchor="middle" font-weight="bold">Flutter</text><text x="85" y="108" text-anchor="middle">Android app</text>
+    <text x="85" y="182" text-anchor="middle">Users, donors, staff</text><text x="85" y="196" text-anchor="middle">Dart · cached screens</text><text x="85" y="210" text-anchor="middle">token in device storage</text>
+    <rect x="215" y="30" width="170" height="190" rx="6" fill="#fff" stroke="#8a1c1c" stroke-width="1.5"/>
+    <text x="300" y="50" text-anchor="middle" font-weight="bold">Worker: bloodbank-api</text>
+    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (35 REST routes)</text>
+    <rect x="230" y="92" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="108" text-anchor="middle">Auth: JWT + scrypt, roles</text>
+    <rect x="230" y="124" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="140" text-anchor="middle">Rules: compatibility, eligibility</text>
+    <rect x="230" y="156" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="172" text-anchor="middle">Privacy masking, validation</text>
+    <text x="300" y="204" text-anchor="middle">core.js · placed in aws:us-east-2</text></g>
+    <rect x="445" y="40" width="150" height="170" rx="6" fill="#fff" stroke="#333"/>
+    <ellipse cx="520" cy="70" rx="45" ry="12" fill="#f4e6e6" stroke="#8a1c1c"/><path d="M475,70 V140 A45,12 0 0 0 565,140 V70" fill="#f4e6e6" stroke="#8a1c1c"/>
+    <text x="520" y="105" text-anchor="middle" font-weight="bold">PostgreSQL</text><text x="520" y="120" text-anchor="middle">8 tables</text>
+    <text x="520" y="175" text-anchor="middle">Neon (serverless)</text><text x="520" y="189" text-anchor="middle">AWS US East 2</text>
+    <path d="M160,110 L213,110" stroke="#333" marker-end="url(#a4)" marker-start="url(#a4)"/>
+    <text x="187" y="100" text-anchor="middle" font-size="8.5">HTTPS</text><text x="187" y="126" text-anchor="middle" font-size="8.5">JSON</text>
+    <path d="M385,125 L443,125" stroke="#333" marker-end="url(#a4)" marker-start="url(#a4)"/>
+    <text x="414" y="116" text-anchor="middle" font-size="8.5">SQL / TLS</text><text x="414" y="140" text-anchor="middle" font-size="8.5">(pg driver)</text>
+    <rect x="215" y="250" width="170" height="70" rx="6" fill="#fff" stroke="#333"/>
+    <text x="300" y="270" text-anchor="middle" font-weight="bold">Worker: bloodbank-app</text>
+    <text x="300" y="286" text-anchor="middle" font-size="9.5">Website, APK downloads,</text><text x="300" y="300" text-anchor="middle" font-size="9.5">version.json, demo video</text>
+    <path d="M85,220 V285 H213" stroke="#333" fill="none" marker-end="url(#a4)"/>
+    <text x="95" y="278" font-size="8.5">download APK, check for updates</text>
+    <rect x="445" y="255" width="150" height="60" rx="6" fill="#fafafa" stroke="#333" stroke-dasharray="4 3"/>
+    <text x="520" y="280" text-anchor="middle">Web browser</text><text x="520" y="295" text-anchor="middle" font-size="9">(visitors)</text>
+    <path d="M445,285 L387,285" stroke="#333" marker-end="url(#a4)"/>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_arch@@ System architecture</p>
+
+  <h2>4.2 Database Design</h2>
+  <p>The database is designed in third normal form (3NF): every table has a single-column surrogate primary key, every non-key column depends only on that key, and relationships are stored as foreign keys. The <i>donors</i> table keeps its own name and phone (rather than only referencing <i>users</i>) on purpose, because staff can register donors who do not have the app; when such a person later registers with the same phone number, the donor record is linked to the new account automatically. Domain rules are enforced in the database with <code>CHECK</code> constraints (valid blood groups, units between 1 and 20, valid statuses), <code>UNIQUE</code> constraints (one account per phone, one donor profile per user, one response per donor per request) and a partial unique index that allows only one pending ask from a user to the same donor.</p>
+
+  @@SCHEMA_TABLES@@
+
+  <h2>4.3 API Design</h2>
+  <p>The API follows REST conventions: resources are nouns, HTTP methods express the action, data is sent and returned as JSON, and errors return a suitable status code (400 invalid input, 401 not logged in, 403 not allowed, 404 not found, 409 conflict, 422 rule broken, 429 too many attempts) with a plain-language message. A logged-in user sends the token in the <code>Authorization: Bearer &lt;token&gt;</code> header.</p>
+  @@API_TABLE@@
+
+  <h2>4.4 Algorithm Design</h2>
+  <h3>4.4.1 Compatible Donor Matching</h3>
+  <p>For a patient group <i>g</i>, the system looks up the list of compatible donor groups <i>COMPATIBLE[g]</i> (Table @@TABREF_compat@@) and selects donors whose group is in that list, who have consented and are available, optionally filtered by district. Each donor is then checked for eligibility, and the "can donate now" filter keeps only eligible donors. The reverse table <i>CAN_GIVE_TO</i> is computed from the same data, so a donor can see which patients they can help.</p>
+
+  <h3>4.4.2 Donor Eligibility Check</h3>
+  <figure>
+  <svg viewBox="0 0 600 450" xmlns="http://www.w3.org/2000/svg" font-size="10">
+    <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g stroke="#333" fill="#fff">
+      <rect x="230" y="5" width="140" height="28" rx="14"/>
+      <rect x="215" y="45" width="170" height="28"/>
+      <path d="M300,85 L380,110 L300,135 L220,110 Z"/>
+      <path d="M300,150 L380,175 L300,200 L220,175 Z"/>
+      <path d="M300,215 L380,240 L300,265 L220,240 Z"/>
+      <path d="M300,280 L380,305 L300,330 L220,305 Z"/>
+      <path d="M300,345 L380,370 L300,395 L220,370 Z"/>
+      <rect x="430" y="96" width="160" height="28"/><rect x="430" y="161" width="160" height="28"/><rect x="430" y="226" width="160" height="28"/><rect x="430" y="291" width="160" height="28"/>
+      <rect x="20" y="356" width="150" height="28" fill="#e8f3e8"/><rect x="430" y="356" width="160" height="28" fill="#f4e6e6"/>
+      <rect x="230" y="415" width="140" height="28" rx="14"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="300" y="23">Start: donor record</text><text x="300" y="63">age = today − date of birth</text>
+      <text x="300" y="114">age &lt; 18 or age &gt; 65?</text><text x="300" y="179">weight &lt; 45 kg?</text>
+      <text x="300" y="238">last donation +</text><text x="300" y="250">gap &gt; today?</text>
+      <text x="300" y="309">marked unavailable?</text><text x="300" y="374">any reasons?</text>
+      <text x="510" y="114">add "Under 18" / "Over 65"</text><text x="510" y="179">add "Weight under 45 kg"</text>
+      <text x="510" y="238">add "Can donate again from</text><text x="510" y="249">&lt;date&gt;" (gap 90 / 120 days)</text>
+      <text x="510" y="309">add "Not available right now"</text>
+      <text x="95" y="374">Eligible</text><text x="510" y="374">Not eligible (show reasons)</text>
+      <text x="300" y="433">End</text>
+    </g>
+    <g stroke="#333" fill="none" marker-end="url(#a5)">
+      <path d="M300,33 V45"/><path d="M300,73 V85"/><path d="M300,135 V150"/><path d="M300,200 V215"/><path d="M300,265 V280"/><path d="M300,330 V345"/>
+      <path d="M380,110 H430"/><path d="M380,175 H430"/><path d="M380,240 H430"/><path d="M380,305 H430"/>
+      <path d="M510,124 V140 H300" /><path d="M510,189 V205 H300"/><path d="M510,254 V270 H300"/><path d="M510,319 V337 H300"/>
+      <path d="M220,370 H170"/><path d="M380,370 H430"/>
+      <path d="M95,384 V429 H230"/><path d="M510,384 V429 H370"/>
+    </g>
+    <g font-size="9" fill="#8a1c1c" font-weight="bold"><text x="388" y="104">Yes</text><text x="388" y="169">Yes</text><text x="388" y="234">Yes</text><text x="388" y="299">Yes</text><text x="304" y="146">No</text><text x="304" y="211">No</text><text x="304" y="276">No</text><text x="304" y="341">No</text><text x="185" y="364">No</text><text x="388" y="364">Yes</text></g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_elig@@ Flowchart of the donor eligibility check</p>
+  <p>All rules are checked, not just the first that fails, so the donor sees every reason at once. The next eligible date is the last donation date plus 90 days for men or 120 days for women.</p>
+
+  <h3>4.4.3 Issuing Stock (First Expiry, First Out)</h3>
+  <p>When staff issue blood to a request, the system must choose units that are safe for the patient, avoid waste and keep the universal O-negative group for emergencies. The algorithm runs in a database transaction and locks the request and stock rows (<code>SELECT … FOR UPDATE</code>), so two staff members cannot issue the same units at the same time.</p>
+  <figure>
+  <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg" font-size="10">
+    <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g stroke="#333" fill="#fff">
+      <rect x="200" y="5" width="200" height="26" rx="13"/>
+      <rect x="170" y="42" width="260" height="34"/>
+      <path d="M300,88 L390,108 L300,128 L210,108 Z"/>
+      <rect x="170" y="140" width="260" height="34"/>
+      <rect x="170" y="186" width="260" height="34"/>
+      <path d="M300,232 L390,252 L300,272 L210,252 Z"/>
+      <rect x="170" y="286" width="260" height="30"/>
+      <rect x="200" y="328" width="200" height="26" rx="13"/>
+      <rect x="440" y="94" width="150" height="28" fill="#f4e6e6"/><rect x="440" y="238" width="150" height="28" fill="#f4e6e6"/>
+      <rect x="15" y="186" width="140" height="34" fill="#fafafa" stroke-dasharray="3 2"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="300" y="22">Staff: issue units to request</text>
+      <text x="300" y="56">BEGIN; lock request; remaining =</text><text x="300" y="69">units needed − units already received</text>
+      <text x="300" y="112">remaining ≤ 0 ?</text>
+      <text x="300" y="154">order = [patient group, other compatible</text><text x="300" y="167">groups, O− last]</text>
+      <text x="300" y="200">for each group: lots not expired, ordered by</text><text x="300" y="213">expiry date; take min(lot, left) from each</text>
+      <text x="300" y="256">nothing issued?</text>
+      <text x="300" y="300">save stock_issues; update request status; COMMIT</text>
+      <text x="300" y="345">Return issued units and shortfall</text>
+      <text x="515" y="112">Error: already complete</text><text x="515" y="256">Error: no safe blood</text>
+      <text x="85" y="200">reduce lot units;</text><text x="85" y="213">left = left − taken</text>
+    </g>
+    <g stroke="#333" fill="none" marker-end="url(#a6)">
+      <path d="M300,31 V42"/><path d="M300,76 V88"/><path d="M300,128 V140"/><path d="M300,174 V186"/><path d="M300,220 V232"/><path d="M300,272 V286"/><path d="M300,316 V328"/>
+      <path d="M390,108 H440"/><path d="M390,252 H440"/><path d="M170,203 H155"/>
+    </g>
+    <g font-size="9" fill="#8a1c1c" font-weight="bold"><text x="398" y="102">Yes</text><text x="398" y="246">Yes</text><text x="304" y="137">No</text><text x="304" y="282">No</text></g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_fefo@@ Flowchart of issuing stock to a request</p>
+
+  <h3>4.4.4 Privacy Masking</h3>
+  <p>Before donor data leaves the server, it is filtered according to who is asking. Other users receive only the first name and the initial of the last name (for example, "Ram Bahadur Thapa" becomes "Ram T."), the blood group, district and whether the donor can donate now. Full name, phone and address are added only for the donor themselves, for staff, or after the donor has accepted that user's ask. Weight and medical notes are never shared with other users. For requests, people other than the owner, staff and responding donors see the patient's first name and initial and no family phone number.</p>
+
+  <h3>4.4.5 Authentication and Abuse Protection</h3>
+  <ul>
+    <li><b>Password storage:</b> <code>scrypt(password, random 16-byte salt)</code>, stored as <code>scrypt$salt$hash</code>, compared in constant time.</li>
+    <li><b>Token:</b> a JWT signed with HMAC-SHA256 using a server secret, containing the user id, role and an expiry 60 days ahead. The signature is verified with a constant-time comparison on every request.</li>
+    <li><b>Login throttling:</b> after 8 wrong attempts for the same IP address and phone number, login is blocked for 10 minutes.</li>
+    <li><b>Ask limit:</b> a user can send at most 15 asks per day, and cannot ask a donor again within 3 days of being declined.</li>
+  </ul>
+
+  <h2>4.5 Sequence Diagram: Ask to Donate</h2>
+  <figure>
+  <svg viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+    <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g stroke="#333" fill="#f4e6e6"><rect x="20" y="8" width="110" height="28"/><rect x="185" y="8" width="110" height="28"/><rect x="345" y="8" width="100" height="28"/><rect x="480" y="8" width="110" height="28"/></g>
+    <g text-anchor="middle" font-weight="bold" font-size="10"><text x="75" y="26">Requester app</text><text x="240" y="26">API (Worker)</text><text x="395" y="26">Database</text><text x="535" y="26">Donor app</text></g>
+    <g stroke="#888" stroke-dasharray="4 3"><path d="M75,36 V465"/><path d="M240,36 V465"/><path d="M395,36 V465"/><path d="M535,36 V465"/></g>
+    <g stroke="#333" fill="none" marker-end="url(#a7)">
+      <path d="M75,60 H238"/><path d="M240,78 H393"/><path d="M395,96 H242" stroke-dasharray="4 3"/><path d="M240,114 H77" stroke-dasharray="4 3"/>
+      <path d="M75,150 H238"/><path d="M240,168 H393"/><path d="M395,186 H242" stroke-dasharray="4 3"/><path d="M240,204 H77" stroke-dasharray="4 3"/>
+      <path d="M535,240 H242"/><path d="M240,258 H393"/><path d="M240,276 H533" stroke-dasharray="4 3"/>
+      <path d="M535,310 H242"/><path d="M240,328 H393"/><path d="M240,346 H393"/><path d="M240,364 H533" stroke-dasharray="4 3"/>
+      <path d="M75,400 H238"/><path d="M240,418 H393"/><path d="M240,436 H77" stroke-dasharray="4 3"/>
+    </g>
+    <g>
+      <text x="80" y="56">1. GET /api/donors?group=O+&amp;compatible=1</text>
+      <text x="246" y="74">2. SELECT compatible, available donors</text>
+      <text x="246" y="92">3. donor rows</text>
+      <text x="80" y="110">4. masked list ("Ram T.", O−, Kaski, eligible)</text>
+      <text x="80" y="146">5. POST /api/donors/7/ask {request_id}</text>
+      <text x="246" y="164">6. check rules; INSERT donor_asks (Pending)</text>
+      <text x="246" y="182">7. ask id</text>
+      <text x="80" y="200">8. 201 Created: status Pending</text>
+      <text x="300" y="236">9. GET /api/asks (incoming)</text>
+      <text x="246" y="254">10. SELECT asks for this donor</text>
+      <text x="300" y="272">11. requester name, request (no phone)</text>
+      <text x="300" y="306">12. POST /api/asks/15/accept</text>
+      <text x="246" y="324">13. UPDATE status = Accepted</text>
+      <text x="246" y="342">14. INSERT request_responses</text>
+      <text x="300" y="360">15. requester name and phone</text>
+      <text x="80" y="396">16. GET /api/asks (sent)</text>
+      <text x="246" y="414">17. SELECT asks + donor</text>
+      <text x="80" y="432">18. donor full name + phone → Call</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_seq@@ Sequence diagram of the ask-to-donate flow</p>
+
+  <h2>4.6 Interface Design</h2>
+  <p>The app uses a bottom navigation bar with tabs for Home, Find, Requests and Profile, plus an Admin tab for staff. The design uses a white and light-grey background with one deep red brand colour, simple cards with thin borders, and pills to show blood group, eligibility, urgency and status. Key screens are shown below.</p>
+  <div class="shots">
+    <div><img src="home.png"><br>Home: stock and urgent requests</div>
+    <div><img src="find.png"><br>Find: compatible donors</div>
+    <div><img src="request.png"><br>Request details</div>
+    <div><img src="asks.png"><br>Asks: accept or decline</div>
+  </div>
+  <p class="cap" style="margin-top:6pt">@@FIG_ui@@ Main screens of the Android application</p>
+  <table>
+    <thead><tr><th style="width:26%">Screen (class)</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>AuthScreen</td><td>Log in or create an account.</td></tr>
+      <tr><td>HomeShell</td><td>Bottom navigation that holds the tabs and the update banner.</td></tr>
+      <tr><td>HomeTab</td><td>Dashboard: stock by group, open and critical requests, the user's donor status.</td></tr>
+      <tr><td>FindTab</td><td>Search donors by patient group, district and "can donate now"; ask a donor.</td></tr>
+      <tr><td>RequestsTab / RequestDetailScreen</td><td>List and filter requests ("all", "for me"); see progress, offers and share; staff issue units.</td></tr>
+      <tr><td>AsksScreen</td><td>Incoming asks (accept or decline) and sent asks with their status.</td></tr>
+      <tr><td>ProfileTab</td><td>Donor profile, availability, eligibility, password, delete account.</td></tr>
+      <tr><td>AdminTab</td><td>Staff tools: stock, donations, users (reset password, role), CSV export.</td></tr>
+      <tr><td>DonorFormScreen / RequestFormScreen</td><td>Forms with validation for donor profiles and blood requests.</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_screens@@ Screens of the mobile application</p>
+
+  <h2>4.7 Deployment Design</h2>
+  <p>The entire release is done by one script, <code>deploy/publish.sh</code>. It prepares the database, deploys the API, builds the Android app with the correct server addresses and version number, and publishes the website with the new APK.</p>
+  <figure>
+  <svg viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg" font-size="10">
+    <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <rect x="5" y="70" width="120" height="70" rx="6" fill="#fafafa" stroke="#333"/>
+    <text x="65" y="95" text-anchor="middle" font-weight="bold">Developer PC</text><text x="65" y="111" text-anchor="middle">deploy/publish.sh</text><text x="65" y="127" text-anchor="middle" font-size="9">(bump version first)</text>
+    <g stroke="#8a1c1c" fill="#fff">
+      <rect x="170" y="10" width="190" height="42" rx="4"/><rect x="170" y="65" width="190" height="42" rx="4"/><rect x="170" y="120" width="190" height="42" rx="4"/><rect x="170" y="175" width="190" height="42" rx="4"/>
+    </g>
+    <g text-anchor="middle"><text x="265" y="28" font-weight="bold">1. Database setup</text><text x="265" y="43" font-size="9">node setup-db.js (tables + staff)</text>
+    <text x="265" y="83" font-weight="bold">2. Deploy API</text><text x="265" y="98" font-size="9">wrangler secret put + deploy</text>
+    <text x="265" y="138" font-weight="bold">3. Build Android app</text><text x="265" y="153" font-size="9">flutter build apk --split-per-abi</text>
+    <text x="265" y="193" font-weight="bold">4. Publish website</text><text x="265" y="208" font-size="9">copy APKs + version.json, deploy</text></g>
+    <g stroke="#333" fill="#f3f3f3">
+      <rect x="420" y="10" width="170" height="42" rx="4"/><rect x="420" y="65" width="170" height="42" rx="4"/><rect x="420" y="175" width="170" height="42" rx="4"/>
+    </g>
+    <g text-anchor="middle"><text x="505" y="28" font-weight="bold">Neon PostgreSQL</text><text x="505" y="43" font-size="9">schema.sql (safe to re-run)</text>
+    <text x="505" y="83" font-weight="bold">Cloudflare: bloodbank-api</text><text x="505" y="98" font-size="9">DATABASE_URL, JWT_SECRET</text>
+    <text x="505" y="193" font-weight="bold">Cloudflare: bloodbank-app</text><text x="505" y="208" font-size="9">users download APK here</text></g>
+    <g stroke="#333" fill="none" marker-end="url(#a8)">
+      <path d="M125,95 L168,31"/><path d="M125,100 L168,86"/><path d="M125,110 L168,141"/><path d="M125,120 L168,196"/>
+      <path d="M360,31 H418"/><path d="M360,86 H418"/><path d="M360,141 C390,141 390,196 418,196"/><path d="M360,196 H418"/>
+    </g>
+    <text x="392" y="132" font-size="8.5">APK</text>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_deploy@@ Release and deployment pipeline</p>
+</section>
+
+<!-- ======================= CHAPTER 5 ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ch5@@</span>
+  <p class="chap-no">CHAPTER 5</p>
+  <h1>Implementation and Testing</h1>
+
+  <h2>5.1 Implementation</h2>
+  <h3>5.1.1 Tools Used</h3>
+  <table>
+    <thead><tr><th style="width:28%">Tool</th><th>Use in the project</th></tr></thead>
+    <tbody>
+      <tr><td>Visual Studio Code</td><td>Code editor for Dart, JavaScript, SQL and HTML.</td></tr>
+      <tr><td>Flutter SDK 3.50 (Dart 3.14)</td><td>Building and running the Android app.</td></tr>
+      <tr><td>Android SDK and emulator</td><td>Compiling the APK and testing on virtual and real phones.</td></tr>
+      <tr><td>Node.js</td><td>Running the API locally (<code>server.js</code>) and the database setup script.</td></tr>
+      <tr><td>Wrangler (Cloudflare CLI)</td><td>Deploying Workers and setting secrets.</td></tr>
+      <tr><td>psql / pg_dump</td><td>Inspecting the database, backups and migration.</td></tr>
+      <tr><td>Git and GitHub</td><td>Version control and keeping the source code safe.</td></tr>
+      <tr><td>Bash, curl</td><td>Release automation and API testing.</td></tr>
+      <tr><td>Web browser</td><td>Neon and Cloudflare dashboards; testing the website.</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_tools@@ Tools used</p>
+
+  <h3>5.1.2 Technology Stack</h3>
+  <table>
+    <thead><tr><th style="width:20%">Layer</th><th style="width:30%">Technology</th><th>Why it was chosen</th></tr></thead>
+    <tbody>
+      <tr><td>Mobile app</td><td>Flutter, Dart</td><td>One code base, fast native performance, rich Material widgets; can later target iOS.</td></tr>
+      <tr><td>App packages</td><td>http, shared_preferences, url_launcher, share_plus</td><td>API calls; saving the login and cached screens; opening the dialler; sharing to social apps.</td></tr>
+      <tr><td>Backend API</td><td>JavaScript (Node.js-compatible) on Cloudflare Workers</td><td>Serverless with no server to manage, free tier, global network, placement next to the database.</td></tr>
+      <tr><td>Database driver</td><td>node-postgres (<code>pg</code>)</td><td>Standard PostgreSQL client with parameterised queries (protects against SQL injection).</td></tr>
+      <tr><td>Database</td><td>PostgreSQL 18 on Neon</td><td>Reliable relational database with constraints and transactions; managed, with a free tier.</td></tr>
+      <tr><td>Website</td><td>HTML5, CSS3, JavaScript on Cloudflare Workers (static assets)</td><td>Simple, fast download page that also tells the app about new versions.</td></tr>
+      <tr><td>Security</td><td>HTTPS, JWT (HMAC-SHA256), scrypt</td><td>Standard, well-tested methods available in Node's built-in crypto module.</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_stack@@ Technology stack</p>
+
+  <h3>5.1.3 Project Structure</h3>
+<pre class="tree">bloodbank/
+├── app/                   Flutter Android app
+│   ├── lib/main.dart      entry, theme, login gate             67 lines
+│   ├── lib/api.dart       Session: API calls, token, cache    250 lines
+│   ├── lib/screens.dart   Home, Find, Requests, Asks, Admin  2,634 lines
+│   ├── lib/forms.dart     donor and request forms             814 lines
+│   ├── lib/widgets.dart   cards, pills, stock grid, loader  1,011 lines
+│   └── pubspec.yaml       app version and packages
+├── backend/               REST API
+│   ├── core.js            routes, rules, auth, privacy        699 lines
+│   ├── worker.js          Cloudflare Worker entry              27 lines
+│   ├── server.js          local Node.js server                 42 lines
+│   ├── setup-db.js        creates tables + staff account       11 lines
+│   ├── schema.sql         database schema                     110 lines
+│   └── wrangler.jsonc     Worker configuration
+├── website/               download site: index.html, img, video, downloads
+├── deploy/publish.sh      one-command release                  50 lines
+├── legacy-web/            first prototype (single-page web version)
+└── HANDOVER.md            owner's guide</pre>
+  <p class="codecap">@@FIG_tree@@ Source code structure (about 6,100 lines in total)</p>
+
+  <h3>5.1.4 Step-by-Step Development</h3>
+  <p>The code was written in the following order. Each step was tested before the next one started.</p>
+  <ol>
+    <li><b>Prototype.</b> A single-page web version (<code>legacy-web/</code>) was built first to test the ideas: donor registry, eligibility, compatible search, requests and stock, using Node.js and SQLite.</li>
+    <li><b>Database schema.</b> The entities from the ER diagram were written as <code>schema.sql</code> with constraints and indexes. Every statement uses <code>IF NOT EXISTS</code>, so it is safe to run on every release.</li>
+    <li><b>Domain rules.</b> In <code>core.js</code>: blood groups, the compatibility table, eligibility rules, age calculation and input validation.</li>
+    <li><b>Authentication.</b> Password hashing with scrypt, token signing and verification, login throttling, and helper checks for "logged in" and "staff only".</li>
+    <li><b>Router and routes.</b> A small router maps a method and path such as <code>GET /api/donors/:id</code> to a handler. Routes were added module by module: auth, profile, donors, requests, donations, stock, users, then asks.</li>
+    <li><b>Platform adapters.</b> <code>handle()</code> in <code>core.js</code> does not depend on any server. <code>server.js</code> connects it to Node's HTTP server for local testing, and <code>worker.js</code> connects it to Cloudflare Workers for production.</li>
+    <li><b>Mobile app foundation.</b> A Flutter project was created (<code>flutter create</code>), the theme was set in <code>main.dart</code>, and <code>api.dart</code> was written with the <code>Session</code> class that stores the token and sends all requests.</li>
+    <li><b>Reusable widgets.</b> Blood group badges, pills, cards, the stock grid, the empty and error states, and a <code>Loader</code> widget that shows cached data first and then refreshes.</li>
+    <li><b>Screens and forms.</b> Login, then the tab shell, then Home, Find, Requests, Profile and Admin, then the donor and request forms.</li>
+    <li><b>Website and release script.</b> The download page was built, and <code>publish.sh</code> was written to automate the four-step release.</li>
+    <li><b>Increments 2 and 3.</b> Offline cache, update banner, sharing, staff tools and CSV export (v1.1); then the privacy redesign with masked names and the ask-to-donate flow (v1.2).</li>
+    <li><b>Increment 4.</b> The database was copied with <code>pg_dump</code> and <code>pg_restore</code> to the owner's Neon account and the Workers were deployed to the owner's Cloudflare account (v1.3). The old addresses keep working and point users to the update.</li>
+  </ol>
+
+  <h3>5.1.5 Implementation of Main Modules</h3>
+  <h4>a) Domain rules: blood groups, compatibility and eligibility limits</h4>
+  @@SNIP_rules@@
+  <p class="codecap">@@CODE_rules@@ Blood group rules (backend/core.js)</p>
+  <h4>b) Eligibility check</h4>
+  @@SNIP_elig@@
+  <p class="codecap">@@CODE_elig@@ Eligibility function (backend/core.js)</p>
+  <h4>c) Password hashing and token signing</h4>
+  @@SNIP_auth@@
+  <p class="codecap">@@CODE_auth@@ Authentication helpers (backend/core.js)</p>
+  <h4>d) Privacy masking of names</h4>
+  @@SNIP_mask@@
+  <p class="codecap">@@CODE_mask@@ Name masking (backend/core.js)</p>
+  <h4>e) Issuing stock in a transaction</h4>
+  @@SNIP_issue@@
+  <p class="codecap">@@CODE_issue@@ Issue units from stock (backend/core.js)</p>
+  <h4>f) Cloudflare Worker entry point</h4>
+  @@SNIP_worker@@
+  <p class="codecap">@@CODE_worker@@ Worker entry (backend/worker.js)</p>
+  <h4>g) Mobile app: sending a request to the API</h4>
+  @@SNIP_dart@@
+  <p class="codecap">@@CODE_dart@@ API client in the app (app/lib/api.dart)</p>
+  <h4>h) Mobile app: entry point and login gate</h4>
+  @@SNIP_main@@
+  <p class="codecap">@@CODE_main@@ App entry point (app/lib/main.dart)</p>
+
+  <h2>5.2 Testing</h2>
+  <h3>5.2.1 Unit Testing</h3>
+  <p>The core rule functions in <code>core.js</code> were run directly with test inputs, and the output was compared with the expected result.</p>
+  <table>
+    <thead><tr><th style="width:7%">ID</th><th>Test input</th><th style="width:30%">Expected result</th><th style="width:30%">Actual result</th><th style="width:8%">Status</th></tr></thead>
+    <tbody>
+      <tr><td>U1</td><td>Donor aged 25, 60 kg, never donated, available</td><td>Eligible</td><td>Eligible</td><td>Pass</td></tr>
+      <tr><td>U2</td><td>Donor aged 17</td><td>Not eligible: Under 18</td><td>Not eligible: Under 18</td><td>Pass</td></tr>
+      <tr><td>U3</td><td>Donor aged 66</td><td>Not eligible: Over 65</td><td>Not eligible: Over 65</td><td>Pass</td></tr>
+      <tr><td>U4</td><td>Weight 44 kg</td><td>Not eligible: Weight under 45 kg</td><td>Not eligible: Weight under 45 kg</td><td>Pass</td></tr>
+      <tr><td>U5</td><td>Male, last donated 100 days ago</td><td>Eligible (gap 90 days)</td><td>Eligible</td><td>Pass</td></tr>
+      <tr><td>U6</td><td>Male, last donated 60 days ago</td><td>Not eligible, with next date</td><td>Can donate again from &lt;date&gt;</td><td>Pass</td></tr>
+      <tr><td>U7</td><td>Female, last donated 100 days ago</td><td>Not eligible (gap 120 days)</td><td>Can donate again from &lt;date&gt;</td><td>Pass</td></tr>
+      <tr><td>U8</td><td>Donor marked unavailable</td><td>Not eligible: Not available</td><td>Not available right now</td><td>Pass</td></tr>
+      <tr><td>U9</td><td>Compatible donors for O− patient</td><td>O−</td><td>O−</td><td>Pass</td></tr>
+      <tr><td>U10</td><td>Compatible donors for O+ patient</td><td>O+, O−</td><td>O+, O−</td><td>Pass</td></tr>
+      <tr><td>U11</td><td>Compatible donors for A+ patient</td><td>A+, A−, O+, O−</td><td>A+, A−, O+, O−</td><td>Pass</td></tr>
+      <tr><td>U12</td><td>Compatible donors for AB+ patient</td><td>All 8 groups</td><td>All 8 groups</td><td>Pass</td></tr>
+      <tr><td>U13</td><td>Compatible donors for B− patient</td><td>B−, O−</td><td>B−, O−</td><td>Pass</td></tr>
+      <tr><td>U14</td><td>Groups an O− donor can give to</td><td>All 8 groups</td><td>All 8 groups</td><td>Pass</td></tr>
+      <tr><td>U15</td><td>Groups an AB+ donor can give to</td><td>AB+ only</td><td>AB+</td><td>Pass</td></tr>
+      <tr><td>U16</td><td>Mask "Ram Bahadur Thapa"</td><td>Ram T.</td><td>Ram T.</td><td>Pass</td></tr>
+      <tr><td>U17</td><td>Mask single name "Sita"</td><td>Sita</td><td>Sita</td><td>Pass</td></tr>
+      <tr><td>U18</td><td>Donor form with phone "98"</td><td>Rejected: phone looks wrong</td><td>Phone number looks wrong…</td><td>Pass</td></tr>
+      <tr><td>U19</td><td>Donor form with group "Z+"</td><td>Rejected: invalid group</td><td>Choose a valid blood group</td><td>Pass</td></tr>
+      <tr><td>U20</td><td>Hash "secret12", check right and wrong password</td><td>scrypt format; true / false</td><td>scrypt$salt$hash; true / false</td><td>Pass</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_unit@@ Unit test cases</p>
+
+  <h3>5.2.2 API (System) Testing</h3>
+  <p>The deployed API was tested with <code>curl</code> on the live system, using requests that do not change any data.</p>
+  <table>
+    <thead><tr><th style="width:7%">ID</th><th>Request</th><th style="width:15%">Expected</th><th style="width:33%">Actual response</th><th style="width:8%">Status</th></tr></thead>
+    <tbody>
+      <tr><td>A1</td><td>GET /api/health</td><td>200</td><td>200 {"ok":true,"db":true}</td><td>Pass</td></tr>
+      <tr><td>A2</td><td>GET /api/meta</td><td>200, 8 groups</td><td>200, groups A+ … O−, compatibility table</td><td>Pass</td></tr>
+      <tr><td>A3</td><td>GET /api/stats</td><td>200</td><td>200, donor and request counts, stock</td><td>Pass</td></tr>
+      <tr><td>A4</td><td>GET /api/donors without login</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+      <tr><td>A5</td><td>GET /api/me with a forged token</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+      <tr><td>A6</td><td>POST /api/auth/login, wrong password</td><td>401</td><td>401 "Phone number or password is wrong"</td><td>Pass</td></tr>
+      <tr><td>A7</td><td>POST /api/auth/login, empty phone</td><td>400</td><td>400 "Please fill in phone"</td><td>Pass</td></tr>
+      <tr><td>A8</td><td>POST /api/auth/register, phone "12ab"</td><td>400</td><td>400 "Phone number looks wrong…"</td><td>Pass</td></tr>
+      <tr><td>A9</td><td>POST /api/auth/register, 3-character password</td><td>400</td><td>400 "Password must be at least 6 characters"</td><td>Pass</td></tr>
+      <tr><td>A10</td><td>POST with malformed JSON</td><td>400</td><td>400 "Invalid JSON"</td><td>Pass</td></tr>
+      <tr><td>A11</td><td>GET unknown route</td><td>404</td><td>404 "Not found"</td><td>Pass</td></tr>
+      <tr><td>A12</td><td>POST /api/requests/1/issue without login</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_api_test@@ API test cases on the live system</p>
+  <p>Staff login on the deployed system was also verified after the data migration to the owner's accounts, and the row counts of all eight tables matched between the old and new databases.</p>
+
+  <h3>5.2.3 Functional (User Acceptance) Testing</h3>
+  <p>The following end-to-end tests are carried out on an Android phone with the released app.</p>
+  <table>
+    <thead><tr><th style="width:7%">ID</th><th>Test scenario</th><th style="width:38%">Expected result</th><th style="width:10%">Result</th></tr></thead>
+    <tbody>
+      <tr><td>F1</td><td>Register with name, phone and password</td><td>Account created, home screen opens</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F2</td><td>Create donor profile with last donation 30 days ago</td><td>Profile shows "Can donate again from" date</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F3</td><td>Find donors for an A+ patient</td><td>Only A+, A−, O+, O− donors with masked names</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F4</td><td>Post an urgent request</td><td>Request appears in the list with "Urgent"</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F5</td><td>Ask a donor; donor accepts on another phone</td><td>Requester now sees donor's full name, phone and Call button</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F6</td><td>Donor declines; ask again</td><td>"This donor is not available" message</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F7</td><td>Share a request</td><td>Share sheet opens with group, hospital and link</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F8</td><td>Staff: add stock and issue to a request</td><td>Stock decreases; request becomes Fulfilled or Partially fulfilled</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F9</td><td>Staff: reset a user's password</td><td>Temporary password shown; user can log in with it</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F10</td><td>Turn off internet and open the app</td><td>Last loaded screens are still shown</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F11</td><td>Install an older version</td><td>Update banner shows the new version</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F12</td><td>Delete account</td><td>User is logged out; account and donor profile removed</td><td class="ph">&nbsp;</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_uat@@ Functional test cases</p>
+  <p class="note">Fill in the Result column (Pass / Fail) after running these tests on a phone, and add screenshots of the results if your college requires them.</p>
+</section>
+
+<!-- ======================= CHAPTER 6 ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ch6@@</span>
+  <p class="chap-no">CHAPTER 6</p>
+  <h1>Conclusion and Future Recommendations</h1>
+  <h2>6.1 Conclusion</h2>
+  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app.</p>
+  <p>Building the project gave practical experience of the full software development life cycle, from requirement analysis and database design to mobile development, REST API design, security, serverless deployment and data migration. Placing the API next to the database, caching screens on the phone and automating the release in one script were important for making the system fast and easy to maintain. The privacy redesign in version 1.2 showed the value of the incremental model: user feedback after the first release led to a major improvement that would have been costly to add at the end.</p>
+  <h2>6.2 Future Recommendations</h2>
+  <ul>
+    <li>Push notifications for new asks, urgent requests near a donor and donation reminders.</li>
+    <li>Phone number verification with an SMS one-time password during registration.</li>
+    <li>An iOS version and a web version from the same Flutter code base.</li>
+    <li>Nepali language support.</li>
+    <li>Map view of hospitals and blood banks, and distance-based donor ranking.</li>
+    <li>Support for several blood banks, each with its own staff and stock.</li>
+    <li>Separate tracking of blood components (plasma, platelets) with their own shelf lives.</li>
+    <li>A custom domain name and publishing on the Google Play Store.</li>
+    <li>Automated test suites that run on every change.</li>
+  </ul>
+</section>
+
+<!-- ======================= REFERENCES ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_ref@@</span>
+  <h1>References</h1>
+  <ol style="padding-left:26pt">
+    <li>World Health Organization, <i>Blood Donor Selection: Guidelines on Assessing Donor Suitability for Blood Donation</i>. Geneva: WHO, 2012.</li>
+    <li>Google, "Flutter documentation." [Online]. Available: https://docs.flutter.dev</li>
+    <li>Dart, "Dart language documentation." [Online]. Available: https://dart.dev/guides</li>
+    <li>Cloudflare, "Cloudflare Workers documentation." [Online]. Available: https://developers.cloudflare.com/workers/</li>
+    <li>The PostgreSQL Global Development Group, "PostgreSQL documentation." [Online]. Available: https://www.postgresql.org/docs/</li>
+    <li>Neon, "Neon documentation." [Online]. Available: https://neon.tech/docs</li>
+    <li>M. Jones, J. Bradley and N. Sakimura, "JSON Web Token (JWT)," RFC 7519, IETF, 2015.</li>
+    <li>C. Percival and S. Josefsson, "The scrypt Password-Based Key Derivation Function," RFC 7914, IETF, 2016.</li>
+    <li>R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, University of California, Irvine, 2000.</li>
+    <li>node-postgres, "node-postgres documentation." [Online]. Available: https://node-postgres.com</li>
+    <li>I. Sommerville, <i>Software Engineering</i>, 10th ed. Pearson, 2016.</li>
+    <li>OWASP Foundation, "Password Storage Cheat Sheet." [Online]. Available: https://cheatsheetseries.owasp.org</li>
+  </ol>
+</section>
+
+<!-- ======================= APPENDIX A ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_appA@@</span>
+  <h1>Appendix A: Setup and Deployment Guide</h1>
+  <p>This guide explains how to set up the project from scratch on a new computer: the software to install, how to put the code on GitHub, how to connect the database and the backend, how to run the app, and how to publish a release.</p>
+
+  <h2>A.1 Install the Required Software</h2>
+  <table>
+    <thead><tr><th style="width:25%">Software</th><th>How to get it</th><th style="width:28%">Check</th></tr></thead>
+    <tbody>
+      <tr><td>Git</td><td>git-scm.com (on macOS it comes with Xcode command line tools)</td><td><code>git --version</code></td></tr>
+      <tr><td>Node.js (LTS)</td><td>nodejs.org</td><td><code>node --version</code></td></tr>
+      <tr><td>Flutter SDK</td><td>docs.flutter.dev/get-started/install</td><td><code>flutter doctor</code></td></tr>
+      <tr><td>Android Studio</td><td>developer.android.com/studio (installs the Android SDK and emulator)</td><td><code>flutter doctor</code> shows Android ✓</td></tr>
+      <tr><td>Java (JDK 17)</td><td>Bundled with Android Studio</td><td><code>java -version</code></td></tr>
+      <tr><td>PostgreSQL client (optional)</td><td>postgresql.org, or <code>brew install postgresql@18</code></td><td><code>psql --version</code></td></tr>
+      <tr><td>VS Code</td><td>code.visualstudio.com, plus the Flutter and Dart extensions</td><td>–</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_setup@@ Software needed for development</p>
+
+  <h2>A.2 Put the Code on GitHub</h2>
+  <p>Create a <b>private</b> repository, because the project folder contains secret files. The <code>.gitignore</code> file already excludes them (<code>*.jks</code>, <code>key.properties</code>, <code>SECRETS.txt</code>, <code>.neon-url*</code>, <code>.cf-token-client</code>, <code>.env</code>, <code>.dev.vars</code>, <code>node_modules/</code>). Always check what will be uploaded before the first push.</p>
+<pre># 1. inside the project folder
+cd bloodbank
+git init
+git add .
+git status            # make sure no .jks, SECRETS.txt, .neon-url or token file is listed
+git commit -m "Blood Bank v1.3.0"
+
+# 2. create an empty PRIVATE repository on github.com (no README), then:
+git branch -M main
+git remote add origin https://github.com/&lt;your-username&gt;/bloodbank.git
+git push -u origin main
+
+# later changes
+git add . &amp;&amp; git commit -m "Describe the change" &amp;&amp; git push</pre>
+  <p class="note"><b>Never</b> commit the signing key (<code>bloodbank-release.jks</code>), <code>key.properties</code>, <code>SECRETS.txt</code> or the database connection string. Keep them in a separate safe backup. If the signing key is lost, new versions cannot be installed over the old app.</p>
+  <p>To get the code on another computer: <code>git clone https://github.com/&lt;your-username&gt;/bloodbank.git</code>, then copy the secret files into the folder from your backup.</p>
+
+  <h2>A.3 Set Up the Database (Neon)</h2>
+  <ol>
+    <li>Sign up at <b>console.neon.tech</b> and create a project (Postgres 17 or newer, region AWS US East 2 (Ohio)).</li>
+    <li>Click <b>Connect</b> on the project dashboard and copy the connection string. It looks like <code>postgresql://USER:PASSWORD@HOST/neondb?sslmode=require</code>.</li>
+    <li>Save it in the project root in a file named <code>.neon-url</code>. Do not share it or commit it.</li>
+    <li>Create the tables and the first staff account:
+<pre>cd backend
+npm install
+DATABASE_URL="$(cat ../.neon-url)" ADMIN_PHONE=98XXXXXXXX ADMIN_PASSWORD='choose-a-strong-one' node setup-db.js
+# prints: Database ready</pre></li>
+  </ol>
+
+  <h2>A.4 Run the Backend Locally (Connection)</h2>
+  <p>Create <code>backend/.env</code> (it is ignored by Git):</p>
+<pre>DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
+JWT_SECRET=&lt;at least 32 random characters, e.g. output of: openssl rand -hex 32&gt;
+ADMIN_PHONE=98XXXXXXXX
+ADMIN_PASSWORD=choose-a-strong-one
+PORT=8080</pre>
+<pre>cd backend
+node server.js                     # Blood Bank API on http://127.0.0.1:8080
+curl http://127.0.0.1:8080/api/health   # {"ok":true,"db":true}</pre>
+
+  <h2>A.5 Run the Mobile App (Frontend)</h2>
+  <p>The app reads the server address at build time. The Android emulator reaches the computer's localhost at <code>10.0.2.2</code>, which is the default.</p>
+<pre>cd app
+flutter pub get
+flutter run                                   # emulator, uses http://10.0.2.2:8080
+flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.workers.dev   # live API</pre>
+  <p>On a real phone connected by USB, use the computer's Wi-Fi IP address (for example <code>--dart-define=API_URL=http://192.168.1.10:8080</code>) and start the server with <code>HOST=0.0.0.0 node server.js</code>.</p>
+
+  <h2>A.6 Deploy to Cloudflare and Release</h2>
+  <ol>
+    <li>Sign up at <b>dash.cloudflare.com</b>. Under <i>Workers &amp; Pages</i>, choose a workers.dev subdomain.</li>
+    <li>Create an API token (Profile → API Tokens → Create Token → "Edit Cloudflare Workers") and save it in <code>.cf-token-client</code>, or run <code>npx wrangler login</code>.</li>
+    <li>Create the Android signing key once and keep two backups:
+<pre>keytool -genkey -v -keystore bloodbank-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias bloodbank</pre>
+      and fill <code>app/android/key.properties</code> with the store password, key password, alias and file path.</li>
+    <li>Bump the version in <code>app/pubspec.yaml</code> (for example <code>1.3.0+4</code> → <code>1.3.1+5</code>; the number after <code>+</code> must always increase).</li>
+    <li>Run the release:
+<pre>DATABASE_URL="$(cat .neon-url)" deploy/publish.sh</pre>
+      This sets up the database, sets the secrets and deploys the API, builds the 64-bit and 32-bit APKs, writes <code>version.json</code>, and deploys the website. The app's update banner then tells users about the new version.</li>
+  </ol>
+
+  <h2>A.7 Troubleshooting</h2>
+  <table>
+    <thead><tr><th style="width:35%">Problem</th><th>Solution</th></tr></thead>
+    <tbody>
+      <tr><td>"Set JWT_SECRET (32+ chars)"</td><td>Add a JWT_SECRET of at least 32 characters to <code>backend/.env</code>.</td></tr>
+      <tr><td>App shows "Could not reach the server"</td><td>Check the API_URL used in the build, the server is running, and the phone has internet.</td></tr>
+      <tr><td>New APK will not install over the old one</td><td>It was signed with a different key. Always use the same <code>bloodbank-release.jks</code>.</td></tr>
+      <tr><td>Slow API (3–4 seconds)</td><td>Keep <code>"placement": { "region": "aws:us-east-2" }</code> in <code>backend/wrangler.jsonc</code>, the same region as the database.</td></tr>
+      <tr><td>Build fails for x64</td><td>Build with <code>--target-platform android-arm,android-arm64</code>, as in <code>publish.sh</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_trouble@@ Common problems and solutions</p>
+</section>
+
+<!-- ======================= APPENDIX B ======================= -->
+<section class="chapter">
+  <span class="mk">@@KEY_appB@@</span>
+  <h1>Appendix B: Database Schema (schema.sql)</h1>
+  @@SNIP_schema@@
+</section>
+
+</body>
+</html>

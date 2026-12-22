@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blood Bank – Donate & Find Blood</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2C16 2 6 14 6 20a10 10 0 0 0 20 0C26 14 16 2 16 2z' fill='%23b3261e'/></svg>" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C16 2 6 14 6 20a10 10 0 0 0 20 0C26 14 16 2 16 2z" /></svg>
+      <span>Blood Bank</span>
+    </div>
+    <nav id="tabs" aria-label="Sections">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="find">Find blood</button>
+      <button data-tab="donors">Donors</button>
+      <button data-tab="requests">Requests</button>
+      <button data-tab="stock">Stock</button>
+    </nav>
+    <div class="top-actions">
+      <button class="btn ghost" data-action="new-request">Request blood</button>
+      <button class="btn primary" data-action="new-donor">Register as donor</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="dashboard" class="view active">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h2>Blood in stock</h2><span class="muted" id="stock-note"></span></div>
+          <div class="stock-grid" id="dash-stock"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Active requests</h2><button class="link" data-goto="requests">View all</button></div>
+          <div id="dash-requests"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Donors by blood group</h2><span class="muted">eligible today / registered</span></div>
+        <div class="bars" id="dash-groups"></div>
+      </div>
+    </section>
+
+    <!-- Find blood -->
+    <section id="find" class="view">
+      <div class="panel">
+        <h2>Who can give blood to a patient?</h2>
+        <p class="muted">Pick the patient's blood group. We list every compatible donor who is eligible to donate today, and the units already in stock.</p>
+        <div class="group-picker" id="find-groups"></div>
+        <div class="filters">
+          <label>District <input id="find-district" placeholder="e.g. Kathmandu" /></label>
+          <label class="check"><input type="checkbox" id="find-eligible" checked /> Eligible today only</label>
+        </div>
+      </div>
+      <div id="find-result"></div>
+    </section>
+
+    <!-- Donors -->
+    <section id="donors" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Donor list</h2>
+          <div class="row">
+            <a class="btn ghost" id="export-csv" href="/api/donors.csv">Export CSV</a>
+            <button class="btn primary" data-action="new-donor">Add donor</button>
+          </div>
+        </div>
+        <div class="filters">
+          <label>Search <input id="d-search" placeholder="Name, phone, email, address" /></label>
+          <label>Blood group <select id="d-group"><option value="">All</option></select></label>
+          <label>District <input id="d-district" placeholder="Any" /></label>
+          <label class="check"><input type="checkbox" id="d-eligible" /> Eligible only</label>
+        </div>
+        <div class="table-wrap"><table id="donor-table">
+          <thead><tr>
+            <th>Name</th><th>Group</th><th>Phone</th><th>Age / Sex</th><th>Weight</th><th>District</th><th>Last donation</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <p class="muted" id="donor-count"></p>
+      </div>
+    </section>
+
+    <!-- Requests -->
+    <section id="requests" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Blood requests</h2>
+          <div class="row">
+            <select id="r-status">
+              <option value="active">Active</option><option value="">All</option>
+              <option value="Fulfilled">Fulfilled</option><option value="Cancelled">Cancelled</option>
+            </select>
+            <button class="btn primary" data-action="new-request">New request</button>
+          </div>
+        </div>
+        <div id="request-list"></div>
+      </div>
+    </section>
+
+    <!-- Stock -->
+    <section id="stock" class="view">
+      <div class="panel">
+        <div class="panel-head"><h2>Inventory</h2><button class="btn primary" data-action="add-stock">Add units</button></div>
+        <div class="stock-grid" id="stock-summary"></div>
+      </div>
+      <div class="panel">
+        <h2>Lots (first to expire at top)</h2>
+        <div class="table-wrap"><table id="lot-table">
+          <thead><tr><th>Group</th><th>Units</th><th>Collected</th><th>Expires</th><th>Source</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Donor form -->
+  <dialog id="donor-dialog">
+    <form id="donor-form" novalidate>
+      <header><h2 id="donor-title">Register as a donor</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+      <div class="form-grid">
+        <label class="span-2">Full name *<input name="full_name" required autocomplete="name" /></label>
+        <label>Phone *<input name="phone" required inputmode="tel" placeholder="98XXXXXXXX" autocomplete="tel" /></label>
+        <label>Email<input name="email" type="email" autocomplete="email" /></label>
+        <label>Blood group *<select name="blood_group" required><option value="">Choose</option></select></label>
+        <label>Gender *<select name="gender" required><option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+        <label>Date of birth *<input name="dob" type="date" required /></label>
+        <label>Weight (kg) *<input name="weight_kg" type="number" min="20" max="250" step="0.5" required /></label>
+        <label>District *<input name="district" required list="districts" /></label>
+        <label>Address / area<input name="address" placeholder="Tole, ward" /></label>
+        <label>Last donation date<input name="last_donation" type="date" /></label>
+        <label>Emergency contact<input name="emergency_contact" inputmode="tel" /></label>
+        <label class="span-2">Medical notes<textarea name="medical_notes" rows="2" placeholder="Medication, conditions, recent illness, tattoo/surgery in last 6 months…"></textarea></label>
+        <label class="check span-2"><input type="checkbox" name="available" checked /> Available to be contacted for donation</label>
+        <label class="check span-2" id="consent-row"><input type="checkbox" name="consent" /> I agree my name and phone are shown to people who need blood</label>
+      </div>
+      <p class="hint">Eligibility: age 18–65, weight 45 kg or more, 3 months since last donation (4 months for women).</p>
+      <p class="form-error" role="alert"></p>
+      <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit" id="donor-submit">Save donor</button></footer>
+    </form>
+  </dialog>
+
+  <!-- Request form -->
+  <dialog id="request-dialog">
+    <form id="request-form" novalidate>
+      <header><h2>Request blood</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+      <div class="form-grid">
+        <label>Patient name *<input name="patient_name" required /></label>
+        <label>Blood group needed *<select name="blood_group" required><option value="">Choose</option></select></label>
+        <label>Units (bags) *<input name="units" type="number" min="1" max="20" value="1" required /></label>
+        <label>Component<select name="component"><option>Whole blood</option><option>Packed red cells</option><option>Platelets</option><option>Plasma</option></select></label>
+        <label>Hospital *<input name="hospital" required /></label>
+        <label>District *<input name="district" required list="districts" /></label>
+        <label>Contact person *<input name="contact_name" required /></label>
+        <label>Contact phone *<input name="contact_phone" required inputmode="tel" /></label>
+        <label>Urgency<select name="urgency"><option>Normal</option><option>Urgent</option><option>Critical</option></select></label>
+        <label>Needed by<input name="needed_by" type="date" /></label>
+        <label class="span-2">Reason<input name="reason" placeholder="Surgery, accident, delivery, thalassemia…" /></label>
+      </div>
+      <p class="form-error" role="alert"></p>
+      <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit">Post request</button></footer>
+    </form>
+  </dialog>
+
+  <!-- Donation form -->
+  <dialog id="donation-dialog">
+    <form id="donation-form" novalidate>
+      <header><h2>Record donation</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+      <p id="donation-who" class="muted"></p>
+      <input type="hidden" name="donor_id" /><input type="hidden" name="request_id" />
+      <div class="form-grid">
+        <label>Donation date<input name="donated_on" type="date" /></label>
+        <label>Hemoglobin (g/dL)<input name="hemoglobin" type="number" step="0.1" min="5" max="25" /></label>
+        <label class="span-2">Location / camp<input name="location" placeholder="Blood bank, camp name…" /></label>
+      </div>
+      <p class="hint" id="donation-hint"></p>
+      <p class="form-error" role="alert"></p>
+      <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit">Record 1 unit</button></footer>
+    </form>
+  </dialog>
+
+  <!-- Stock form -->
+  <dialog id="stock-dialog">
+    <form id="stock-form" novalidate>
+      <header><h2>Add units to stock</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+      <div class="form-grid">
+        <label>Blood group *<select name="blood_group" required><option value="">Choose</option></select></label>
+        <label>Units *<input name="units" type="number" min="1" value="1" required /></label>
+        <label>Collected on<input name="collected_on" type="date" /></label>
+        <label>Expires on<input name="expires_on" type="date" placeholder="Auto: +35 days" /></label>
+        <label class="span-2">Source<input name="source" placeholder="Camp, transfer from another bank…" /></label>
+      </div>
+      <p class="form-error" role="alert"></p>
+      <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit">Add to stock</button></footer>
+    </form>
+  </dialog>
+
+  <!-- Match drawer -->
+  <dialog id="match-dialog" class="wide">
+    <div class="match-body">
+      <header><h2 id="match-title">Matching donors</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+      <div id="match-content"></div>
+    </div>
+  </dialog>
+
+  <datalist id="districts">
+    <option>Kathmandu</option><option>Lalitpur</option><option>Bhaktapur</option><option>Kaski</option><option>Pokhara</option>
+    <option>Chitwan</option><option>Morang</option><option>Sunsari</option><option>Jhapa</option><option>Rupandehi</option>
+    <option>Banke</option><option>Kailali</option><option>Parsa</option><option>Dhanusha</option><option>Kavrepalanchok</option>
+  </datalist>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

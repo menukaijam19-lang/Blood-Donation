@@ -1,0 +1,12 @@
+{
+  "name": "bloodbank-app",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Only videos go through worker.js (for byte ranges); everything else is served directly
+    "run_worker_first": ["/video/*"]
+  }
+}

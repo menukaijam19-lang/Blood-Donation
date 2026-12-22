@@ -1,0 +1,7 @@
+/downloads/*.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment
+  Cache-Control: no-cache
+
+/video/*
+  Cache-Control: public, max-age=86400

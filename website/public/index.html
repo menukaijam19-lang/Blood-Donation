@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blood Bank – Donate blood, find blood fast</title>
+  <meta name="description" content="Free Android app to register as a blood donor, request blood for a patient and reach compatible donors nearby in minutes." />
+  <meta property="og:title" content="Blood Bank – Donate blood, find blood fast" />
+  <meta property="og:description" content="Register as a donor or find compatible donors near you. Free Android app." />
+  <meta property="og:image" content="/img/find.png" />
+  <meta name="theme-color" content="#b3261e" />
+  <link rel="icon" href="/img/icon.png" />
+  <style>
+    :root { --red:#b3261e; --red-d:#8c1d17; --tint:#fbeceb; --ink:#1d1b1a; --ink2:#57524f; --line:#e4dfdc; --bg:#f7f5f3; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; }
+    a { color:var(--red); }
+    .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+    header.top { background:#fff; border-bottom:1px solid var(--line); }
+    header.top .wrap { display:flex; align-items:center; justify-content:space-between; height:60px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; color:var(--ink); text-decoration:none; }
+    .brand img { width:30px; height:30px; border-radius:7px; }
+    nav a { color:var(--ink2); text-decoration:none; margin-left:20px; font-size:15px; }
+    nav a:hover { color:var(--red); }
+
+    .hero { padding:64px 0 48px; }
+    .hero .wrap { display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; }
+    h1 { font-size:46px; line-height:1.1; margin:0 0 16px; letter-spacing:-.02em; }
+    h1 span { color:var(--red); }
+    .lead { font-size:18px; color:var(--ink2); margin:0 0 28px; max-width:520px; }
+    .dl { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+    .btn { display:inline-flex; align-items:center; gap:10px; padding:14px 22px; border-radius:8px; font-weight:600; font-size:16px; text-decoration:none; border:1px solid transparent; transition:background-color .15s ease; }
+    .btn.primary { background:var(--red); color:#fff; }
+    .btn.primary:hover { background:var(--red-d); }
+    .btn.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+    .btn.ghost:hover { border-color:var(--ink2); }
+    .btn svg { width:20px; height:20px; fill:currentColor; }
+    .meta { font-size:13px; color:var(--ink2); margin-top:12px; }
+    .phone { justify-self:center; width:300px; border:10px solid #1d1b1a; border-radius:36px; overflow:hidden; box-shadow:0 30px 60px rgba(29,27,26,.18); background:#fff; }
+    .phone img { display:block; width:100%; }
+
+    section { padding:56px 0; }
+    section.alt { background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    h2 { font-size:30px; margin:0 0 10px; letter-spacing:-.01em; }
+    .sub { color:var(--ink2); margin:0 0 32px; max-width:640px; }
+    .features { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+    .feature { background:#fff; border:1px solid var(--line); border-radius:10px; padding:22px; }
+    section.alt .feature { background:var(--bg); }
+    .feature h3 { margin:0 0 6px; font-size:17px; }
+    .feature p { margin:0; color:var(--ink2); font-size:15px; }
+    .feature .ic { width:36px; height:36px; border-radius:8px; background:var(--tint); color:var(--red); display:grid; place-items:center; margin-bottom:12px; font-weight:800; }
+
+    .shots { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+    .shots figure { margin:0; }
+    .shots img { width:100%; border-radius:14px; border:1px solid var(--line); background:#fff; }
+    .shots figcaption { font-size:14px; color:var(--ink2); margin-top:8px; text-align:center; }
+
+    .steps { counter-reset:s; display:grid; grid-template-columns:repeat(2,1fr); gap:16px 32px; padding:0; list-style:none; }
+    .steps li { counter-increment:s; position:relative; padding-left:44px; }
+    .steps li::before { content:counter(s); position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; background:var(--red); color:#fff; font-weight:700; display:grid; place-items:center; font-size:14px; }
+    .steps b { display:block; }
+    .steps span { color:var(--ink2); font-size:15px; }
+
+    table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:15px; }
+    th, td { padding:10px 14px; border-bottom:1px solid var(--line); text-align:left; }
+    th { background:var(--bg); font-size:13px; text-transform:uppercase; letter-spacing:.03em; color:var(--ink2); }
+    .g { display:inline-block; min-width:38px; text-align:center; background:var(--red); color:#fff; font-weight:700; border-radius:4px; padding:1px 6px; font-size:13px; margin:1px; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:start; }
+    ul.check { padding:0; list-style:none; margin:0; }
+    ul.check li { padding:8px 0 8px 28px; border-bottom:1px solid var(--line); position:relative; }
+    ul.check li::before { content:""; position:absolute; left:4px; top:15px; width:10px; height:6px; border-left:2px solid var(--red); border-bottom:2px solid var(--red); transform:rotate(-45deg); }
+
+    .demo { display:grid; grid-template-columns:360px 1fr; gap:56px; align-items:center; }
+    .demo video { width:100%; aspect-ratio:9/16; border-radius:18px; background:#1d1b1a; box-shadow:0 24px 48px rgba(29,27,26,.18); display:block; }
+    .demo ol { margin:0 0 24px; padding-left:22px; }
+    .demo ol li { padding:6px 0; color:var(--ink); }
+    .demo ol li span { color:var(--ink2); }
+    .cta { text-align:center; }
+    .cta .dl { justify-content:center; }
+    footer { padding:28px 0 40px; color:var(--ink2); font-size:14px; }
+    footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    :focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+
+    @media (max-width:860px) {
+      .hero { padding:36px 0; }
+      .hero .wrap, .two { grid-template-columns:1fr; }
+      h1 { font-size:34px; }
+      .phone { width:250px; }
+      .features { grid-template-columns:1fr; }
+      .demo { grid-template-columns:1fr; gap:28px; }
+      .demo video { max-width:340px; margin:0 auto; }
+      .shots { grid-template-columns:repeat(2,1fr); }
+      .steps { grid-template-columns:1fr; }
+      nav { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/icon.png" alt="" />Blood Bank</a>
+      <nav><a href="#how">How it works</a><a href="#features">Features</a><a href="#new">What's new</a><a href="#install">How to install</a><a href="#donate">Who can donate</a></nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Give blood. <span>Find blood fast.</span></h1>
+        <p class="lead">A free Android app that connects blood donors with patients who need them. Register as a donor in a minute, or post a request and ask compatible donors near the hospital. Donors' phone numbers stay private until they say yes.</p>
+        <div class="dl">
+          <a class="btn primary" href="/downloads/bloodbank.apk" download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16l-5-5 1.4-1.4 2.6 2.6V4h2v8.2l2.6-2.6L17 11l-5 5zm-7 4v-2h14v2H5z"/></svg>
+            Download for Android
+          </a>
+          <a class="btn ghost" href="#how">Watch how it works</a>
+        </div>
+        <p class="meta">Version <span id="ver">1.3.0</span> · <span id="size">APK</span> · Android 5.0 or newer · Free</p>
+        <p class="meta">Older or low-cost phone and the app does not open? <a href="/downloads/bloodbank-armv7.apk" download>Download the 32-bit version</a>.</p>
+      </div>
+      <div class="phone"><img src="/img/home.png" alt="Blood Bank app home screen showing blood stock and people who need blood" width="412" height="915" /></div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap demo">
+      <video controls playsinline preload="none" poster="/video/poster.jpg" aria-label="Demo video: how the Blood Bank app works">
+        <source src="/video/bloodbank-demo.mp4" type="video/mp4" />
+      </video>
+      <div>
+        <h2>See how it works</h2>
+        <p class="sub">A 90-second guide with subtitles. Turn the sound on for music and tap sounds.</p>
+        <ol>
+          <li><b>Find donors.</b> <span>Pick the patient's blood group. Donors show only first name, group and district.</span></li>
+          <li><b>Post a request.</b> <span>Add the hospital, units and urgency. Safe donors are matched instantly.</span></li>
+          <li><b>Ask a donor.</b> <span>Tap Ask and add a short message.</span></li>
+          <li><b>The donor decides.</b> <span>They tap Accept or Decline in the app.</span></li>
+          <li><b>Call and plan.</b> <span>After Accept, both see each other's number and can call.</span></li>
+        </ol>
+        <div class="dl">
+          <a class="btn primary" href="/downloads/bloodbank.apk" download>Download for Android</a>
+          <a class="btn ghost" href="/video/bloodbank-demo.mp4" download>Save the video</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="features">
+    <div class="wrap">
+      <h2>Everything a blood drive needs, in your pocket</h2>
+      <p class="sub">Built for donors, families looking for blood, and blood bank staff, with live data on one secure server.</p>
+      <div class="features">
+        <div class="feature"><div class="ic">1</div><h3>Register as a donor</h3><p>Save your blood group, location, weight and last donation date. The app tells you when you can donate again.</p></div>
+        <div class="feature"><div class="ic">2</div><h3>Find safe donors</h3><p>Pick the patient's blood group and see every compatible donor, e.g. O+ and O- for an O+ patient. Tap Ask, and you can call them as soon as they accept.</p></div>
+        <div class="feature"><div class="ic">3</div><h3>Post a blood request</h3><p>Hospital, units needed, urgency and date. Matching donors near the hospital are listed first.</p></div>
+        <div class="feature"><div class="ic">4</div><h3>Donors decide</h3><p>Donors get asks in the app and choose Accept or Decline. They can also offer to help on any open request.</p></div>
+        <div class="feature"><div class="ic">5</div><h3>Blood bank stock</h3><p>Live units for all 8 groups. Staff record donations, give units from stock and see what expires soon.</p></div>
+        <div class="feature"><div class="ic">6</div><h3>Share in one tap</h3><p>Send a request to WhatsApp, Viber or Facebook with the blood group, hospital and contact number, so friends can spread it.</p></div>
+        <div class="feature"><div class="ic">7</div><h3>Opens instantly</h3><p>The app keeps your last screens, so it opens straight away and still shows information on a weak connection.</p></div>
+        <div class="feature"><div class="ic">8</div><h3>Tools for staff</h3><p>Export the donor list for Excel, reset forgotten passwords and give other staff access, all from the phone.</p></div>
+        <div class="feature"><div class="ic">9</div><h3>Private by design</h3><p>Others see only a first name and initial, blood group and district. Phone numbers are shared only after a donor accepts.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>See the app</h2>
+      <p class="sub">Real screens from the app.</p>
+      <div class="shots">
+        <figure><img src="/img/find.png" alt="Find donors screen with private donor cards and an Ask button" loading="lazy" /><figcaption>Find donors, ask privately</figcaption></figure>
+        <figure><img src="/img/asks.png" alt="Donor sees an ask with Accept and Decline buttons" loading="lazy" /><figcaption>Donor accepts or declines</figcaption></figure>
+        <figure><img src="/img/request.png" alt="Blood request with donors who accepted" loading="lazy" /><figcaption>Your request and donors</figcaption></figure>
+        <figure><img src="/img/home.png" alt="Home screen with blood stock" loading="lazy" /><figcaption>Home and blood stock</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="new">
+    <div class="wrap two">
+      <div>
+        <h2>New in version 1.2: privacy first</h2>
+        <ul class="check">
+          <li>Donor lists show only first name and initial, blood group and district</li>
+          <li>Tap "Ask" to request a donor. They choose Accept or Decline</li>
+          <li>Phone numbers are shared both ways only after the donor accepts</li>
+          <li>A family's phone and the patient's full name are shown only to donors who offer to help</li>
+          <li>Weight and health notes are never shown to other users</li>
+          <li>Limits stop spam: 15 asks a day, and no repeat asks for 3 days after a decline</li>
+        </ul>
+        <p class="meta">Also in 1.1: faster screens, share requests on WhatsApp, update alerts, password reset by staff, all 77 districts.</p>
+      </div>
+      <div>
+        <h2>Already have the app?</h2>
+        <p>Download the new version from this page and install it over the old one. You stay logged in and nothing is lost.</p>
+        <p>Older versions cannot contact donors any more, so please update.</p>
+        <div class="dl"><a class="btn primary" href="/downloads/bloodbank.apk" download>Download version 1.2</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>How to install</h2>
+      <p class="sub">The app is downloaded from this website, not the Play Store, so Android asks for permission once.</p>
+      <ol class="steps">
+        <li><b>Download the APK</b><span>Tap "Download for Android" on your phone. If Chrome warns about the file, tap "Download anyway".</span></li>
+        <li><b>Open the file</b><span>Open it from the notification or from your Downloads folder.</span></li>
+        <li><b>Allow this install</b><span>If asked, tap Settings and turn on "Allow from this source" for Chrome, then go back.</span></li>
+        <li><b>Install and open</b><span>Tap Install, then Open. Create an account with your phone number and a password. Your number stays private.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="alt" id="donate">
+    <div class="wrap two">
+      <div>
+        <h2>Who can donate?</h2>
+        <ul class="check">
+          <li>Age 18 to 65 years</li>
+          <li>Weight 45 kg or more</li>
+          <li>3 months since your last donation (4 months for women)</li>
+          <li>Healthy today: no fever, cold or infection</li>
+          <li>No tattoo, piercing or major surgery in the last 6 months</li>
+          <li>Not pregnant or breastfeeding</li>
+        </ul>
+        <p class="meta">The blood bank does a short health and hemoglobin check before every donation.</p>
+      </div>
+      <div>
+        <h2>Who can receive from whom</h2>
+        <table>
+          <thead><tr><th>Patient</th><th>Can receive from</th></tr></thead>
+          <tbody>
+            <tr><td><span class="g">O-</span></td><td><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">O+</span></td><td><span class="g">O+</span><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">A-</span></td><td><span class="g">A-</span><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">A+</span></td><td><span class="g">A+</span><span class="g">A-</span><span class="g">O+</span><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">B-</span></td><td><span class="g">B-</span><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">B+</span></td><td><span class="g">B+</span><span class="g">B-</span><span class="g">O+</span><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">AB-</span></td><td><span class="g">AB-</span><span class="g">A-</span><span class="g">B-</span><span class="g">O-</span></td></tr>
+            <tr><td><span class="g">AB+</span></td><td>Everyone</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>One donation can save up to three lives</h2>
+      <p class="sub" style="margin-left:auto;margin-right:auto">Install the app, register as a donor, and be there when someone nearby needs your blood group.</p>
+      <div class="dl"><a class="btn primary" href="/downloads/bloodbank.apk" download>Download for Android</a></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Blood Bank</span>
+      <span>In an emergency, always contact the hospital or blood bank directly.</span>
+    </div>
+  </footer>
+  <script>
+    fetch('/downloads/version.json').then(r => r.ok ? r.json() : null).then(v => {
+      if (!v) return;
+      document.getElementById('ver').textContent = v.version;
+      document.getElementById('size').textContent = v.size;
+    }).catch(() => {});
+  </script>
+</body>
+</html>

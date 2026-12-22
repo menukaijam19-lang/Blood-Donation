@@ -1,0 +1,63 @@
+1
+00:00:00,600 --> 00:00:03,533
+A one-minute guide to using the app
+
+2
+00:00:03,533 --> 00:00:06,767
+Open the app and log in with your phone number
+
+3
+00:00:06,767 --> 00:00:11,933
+Tap "Find donors", then choose the blood group
+
+4
+00:00:11,933 --> 00:00:15,933
+Phone numbers are hidden to protect donors
+
+5
+00:00:15,933 --> 00:00:32,333
+Tap "I need blood", fill in patient, hospital and urgency, then "Post request"
+
+6
+00:00:32,333 --> 00:00:37,467
+Donors whose blood is safe for the patient appear below your request
+
+7
+00:00:37,467 --> 00:00:44,733
+Tap "Ask" next to a donor and write where and when
+
+8
+00:00:44,733 --> 00:00:47,967
+The donor gets your ask in their app
+
+9
+00:00:47,967 --> 00:00:52,900
+Donor: open the app and tap the red ask card
+
+10
+00:00:52,900 --> 00:00:58,833
+Read the details, then tap "Accept" or "Decline"
+
+11
+00:00:58,833 --> 00:01:02,633
+Tap "Call" or the message button to plan the donation
+
+12
+00:01:02,633 --> 00:01:07,267
+Family: tap the card on your Home screen
+
+13
+00:01:07,267 --> 00:01:11,400
+The donor's number appears with a "Call" button
+
+14
+00:01:11,400 --> 00:01:16,733
+Staff: open the "Bank" tab to manage stock
+
+15
+00:01:16,733 --> 00:01:20,400
+Tap "All donors" to search, edit or export the list
+
+16
+00:01:21,200 --> 00:01:25,400
+Share this video with friends and family

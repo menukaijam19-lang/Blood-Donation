@@ -1,0 +1,11 @@
+{
+  // Blood Bank API on Cloudflare Workers.
+  // Secrets (set with `npx wrangler secret put NAME`): DATABASE_URL, JWT_SECRET
+  "name": "bloodbank-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Run near the Neon database (us-east-2) so the many DB round trips are short
+  "placement": { "region": "aws:us-east-2" }
+}
