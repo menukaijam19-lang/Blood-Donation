@@ -5,6 +5,8 @@ import 'package:share_plus/share_plus.dart';
 
 import 'api.dart';
 import 'forms.dart';
+import 'push.dart';
+import 'update.dart';
 import 'widgets.dart';
 
 // ===================== Login / sign up =====================
@@ -195,6 +197,44 @@ class _HomeShellState extends State<HomeShell> {
   });
 
   @override
+  void initState() {
+    super.initState();
+    Push.I.onOpen = _openFromNotification;
+    final p = Push.I.pending;
+    if (p != null) {
+      Push.I.pending = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openFromNotification(p));
+    }
+  }
+
+  @override
+  void dispose() {
+    if (Push.I.onOpen == _openFromNotification) Push.I.onOpen = null;
+    super.dispose();
+  }
+
+  void _openFromNotification(Map<String, dynamic> data) {
+    if (!mounted) return;
+    switch (data['type']) {
+      case 'ask':
+        openAsks();
+      case 'ask_sent':
+        openAsks(sent: true);
+      case 'request':
+        final id = int.tryParse('${data['request_id']}');
+        if (id != null) openRequest(context, id);
+    }
+  }
+
+  Future<void> openAsks({bool sent = false}) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AsksScreen(startOnSent: sent)),
+    );
+    go(tab);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final admin = Session.I.isAdmin;
     final pages = [
@@ -205,9 +245,38 @@ class _HomeShellState extends State<HomeShell> {
       if (admin) AdminTab(key: keys[4]),
     ];
     return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(index: tab, children: pages),
+      appBar: AppBar(
+        toolbarHeight: 52,
+        titleSpacing: 0,
+        leading: Builder(
+          builder: (c) => IconButton(
+            icon: const Icon(Icons.menu),
+            tooltip: 'Menu',
+            onPressed: () => Scaffold.of(c).openDrawer(),
+          ),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.water_drop, color: brandRed, size: 22),
+            SizedBox(width: 6),
+            Text('Blood Bank', style: TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: 'Donation asks',
+            onPressed: openAsks,
+          ),
+        ],
       ),
+      drawer: AppDrawer(
+        tab: tab,
+        onGo: go,
+        shell: context,
+        onAsks: openAsks,
+      ),
+      body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: go,
@@ -241,6 +310,256 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+}
+
+// ---------- Drawer ----------
+class AppDrawer extends StatelessWidget {
+  const AppDrawer({
+    super.key,
+    required this.tab,
+    required this.onGo,
+    required this.shell,
+    required this.onAsks,
+  });
+  final int tab;
+  final ValueChanged<int> onGo;
+
+  final BuildContext shell;
+  final VoidCallback onAsks;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Session.I;
+    final name = (s.user?['full_name'] ?? '').toString();
+    final phone = (s.user?['phone'] ?? '').toString();
+
+    Widget item(
+      IconData icon,
+      String label, {
+      int? goTo,
+      VoidCallback? onTap,
+      Widget? subtitle,
+      Color? color,
+    }) {
+      final selected = goTo != null && goTo == tab;
+      return ListTile(
+        dense: true,
+        leading: Icon(icon, color: color),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontSize: 15,
+            color: color,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+        subtitle: subtitle,
+        selected: selected,
+        selectedColor: brandRed,
+        selectedTileColor: brandRed.withValues(alpha: .08),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        onTap: () {
+          Navigator.pop(context);
+          if (goTo != null) {
+            onGo(goTo);
+          } else {
+            onTap?.call();
+          }
+        },
+      );
+    }
+
+    Widget section(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          fontSize: 11,
+          letterSpacing: .6,
+          fontWeight: FontWeight.w700,
+          color: Colors.grey.shade600,
+        ),
+      ),
+    );
+
+    return Drawer(
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(12)),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: brandRed,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: Colors.white,
+                    child: s.myGroup != null
+                        ? Text(
+                            s.myGroup!,
+                            style: const TextStyle(
+                              color: brandRed,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          )
+                        : const Icon(Icons.water_drop, color: brandRed),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name.isEmpty ? 'Blood Bank' : name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            phone,
+                            if (s.isAdmin) 'Staff',
+                            if (s.myGroup != null) 'Donor',
+                          ].where((x) => x.isNotEmpty).join(' · '),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: .85),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                children: [
+                  section('Menu'),
+                  item(Icons.home_outlined, 'Home', goTo: 0),
+                  item(Icons.search, 'Find donors', goTo: 1),
+                  item(Icons.campaign_outlined, 'Blood requests', goTo: 2),
+                  item(
+                    Icons.add_circle_outline,
+                    'I need blood',
+                    color: brandRed,
+                    onTap: () => newRequest(shell),
+                  ),
+                  item(
+                    Icons.forum_outlined,
+                    'Donation asks',
+                    subtitle: const Text('Asks you received and sent'),
+                    onTap: onAsks,
+                  ),
+                  item(Icons.person_outline, 'My profile', goTo: 3),
+                  if (s.isAdmin)
+                    item(
+                      Icons.inventory_2_outlined,
+                      'Blood bank (staff)',
+                      goTo: 4,
+                    ),
+                  section('Settings and help'),
+                  item(
+                    Icons.notifications_outlined,
+                    'Notifications',
+                    subtitle: FutureBuilder<bool?>(
+                      future: Push.I.enabled(),
+                      builder: (c, snap) => Text(
+                        switch (snap.data) {
+                          true => 'On: you get asks in the notification bar',
+                          false => 'Off: tap to turn on',
+                          null => 'Not available in this version',
+                        },
+                      ),
+                    ),
+                    onTap: () => enableNotifications(shell),
+                  ),
+                  item(
+                    Icons.info_outline,
+                    'Who can donate?',
+                    onTap: () => showDonorRules(shell),
+                  ),
+                  item(
+                    Icons.shield_outlined,
+                    'Your privacy',
+                    onTap: () => showPrivacy(shell),
+                  ),
+                  item(
+                    Icons.share_outlined,
+                    'Invite friends',
+                    onTap: () => shareText(
+                      'Join me on the free Blood Bank app. Register as a donor or find blood fast: $siteUrl',
+                      subject: 'Blood Bank app',
+                    ),
+                  ),
+                  item(
+                    Icons.play_circle_outline,
+                    'Website and how-to video',
+                    onTap: () => openSite(shell),
+                  ),
+                  item(
+                    Icons.system_update_outlined,
+                    'Update app',
+                    subtitle: Text('You have version $appVersion'),
+                    onTap: () => checkForUpdates(shell),
+                  ),
+                  const Divider(height: 24),
+                  item(
+                    Icons.logout,
+                    'Log out',
+                    color: brandRed,
+                    onTap: () async {
+                      if (await confirmDialog(
+                        shell,
+                        title: 'Log out?',
+                        body: 'You will need your phone and password to log in again.',
+                        action: 'Log out',
+                      )) {
+                        s.logout();
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> enableNotifications(BuildContext context) async {
+  final on = await Push.I.enabled();
+  if (!context.mounted) return;
+  if (on == null) {
+    showMsg(context, 'Update the app to get notifications', error: true);
+    return;
+  }
+  final ok = await Push.I.register();
+  if (!context.mounted) return;
+  showMsg(
+    context,
+    ok
+        ? 'Notifications are on. You will see new asks in the notification bar.'
+        : 'Notifications are blocked. Open phone Settings > Apps > Blood Bank > Notifications and turn them on.',
+    error: !ok,
+  );
 }
 
 Future<void> openRequest(BuildContext context, int id) => Navigator.push(
@@ -1742,44 +2061,12 @@ class ProfileTab extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('Who can donate?'),
-                onTap: () => _rules(context),
+                onTap: () => showDonorRules(context),
               ),
               ListTile(
                 leading: const Icon(Icons.shield_outlined),
                 title: const Text('Your privacy'),
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  showDragHandle: true,
-                  isScrollControlled: true,
-                  builder: (c) => const SafeArea(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'How we protect you',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            '• Other people see only your first name and last initial, blood group, district and whether you can donate now.\n'
-                            '• Your phone number, age and address are shared only with someone whose ask you accept, or a family you offer to help.\n'
-                            '• Your weight and health notes are never shown to other users.\n'
-                            '• A family\'s phone number and the patient\'s full name are shown only to donors who offer to help.\n'
-                            '• If you decline an ask, that person cannot ask you again for 3 days.\n'
-                            '• Turn off "Available to donate" to hide from search, or delete your account anytime.\n'
-                            '• Blood bank staff can see full donor details to manage donations safely.',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                onTap: () => showPrivacy(context),
               ),
               ListTile(
                 leading: const Icon(Icons.share_outlined),
@@ -1790,25 +2077,7 @@ class ProfileTab extends StatelessWidget {
                   subject: 'Blood Bank app',
                 ),
               ),
-              ListTile(
-                leading: const Icon(Icons.system_update_outlined),
-                title: const Text('Check for updates'),
-                subtitle: Text('You have version $appVersion'),
-                onTap: () async {
-                  final v = await s.checkUpdate();
-                  if (!context.mounted) return;
-                  if (v == null) {
-                    showMsg(context, 'You have the latest version');
-                  } else if (await confirmDialog(
-                    context,
-                    title: 'Version $v is ready',
-                    body: 'Download it from the website and install it over this app. Your account stays the same.',
-                    action: 'Download',
-                  )) {
-                    if (context.mounted) openSite(context);
-                  }
-                },
-              ),
+              const AppUpdateCard(),
               ListTile(
                 leading: const Icon(Icons.logout, color: brandRed),
                 title: const Text('Log out', style: TextStyle(color: brandRed)),
@@ -1877,38 +2146,6 @@ class ProfileTab extends StatelessWidget {
     ),
   );
 
-  void _rules(BuildContext context) => showModalBottomSheet(
-    context: context,
-    showDragHandle: true,
-    builder: (c) => const Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Who can donate blood?',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: 12),
-          Text(
-            '• Age 18 to 65 years\n• Weight 45 kg or more\n• 3 months since your last donation (4 months for women)\n• Feeling healthy today, no fever or cold\n'
-            '• Hemoglobin 12.5 g/dL or more (checked at the bank)\n• No tattoo, piercing or major surgery in the last 6 months\n• Not pregnant or breastfeeding\n\n'
-            'Eat a meal and drink water before donating. The blood bank will do a short health check first.',
-          ),
-          SizedBox(height: 12),
-          Text(
-            'Blood compatibility',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: 4),
-          Text(
-            'O- can give to everyone. AB+ can receive from everyone. The app only shows donors whose blood is safe for the patient.',
-          ),
-        ],
-      ),
-    ),
-  );
 
   Future<void> _changePassword(BuildContext context) async {
     final cur = TextEditingController(), next = TextEditingController();
@@ -2632,3 +2869,72 @@ class _AdminTabState extends State<AdminTab> {
     }
   }
 }
+
+// ---------- Shared sheets ----------
+void showDonorRules(BuildContext context) => showModalBottomSheet(
+  context: context,
+  showDragHandle: true,
+  builder: (c) => const Padding(
+    padding: EdgeInsets.fromLTRB(20, 0, 20, 28),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Who can donate blood?',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        SizedBox(height: 12),
+        Text(
+          '• Age 18 to 65 years\n• Weight 45 kg or more\n• 3 months since your last donation (4 months for women)\n• Feeling healthy today, no fever or cold\n'
+          '• Hemoglobin 12.5 g/dL or more (checked at the bank)\n• No tattoo, piercing or major surgery in the last 6 months\n• Not pregnant or breastfeeding\n\n'
+          'Eat a meal and drink water before donating. The blood bank will do a short health check first.',
+        ),
+        SizedBox(height: 12),
+        Text(
+          'Blood compatibility',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        SizedBox(height: 4),
+        Text(
+          'O- can give to everyone. AB+ can receive from everyone. The app only shows donors whose blood is safe for the patient.',
+        ),
+      ],
+    ),
+  ),
+);
+
+void showPrivacy(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => const SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'How we protect you',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: 12),
+            Text(
+              '• Other people see only your first name and last initial, blood group, district and whether you can donate now.\n'
+              '• Your phone number, age and address are shared only with someone whose ask you accept, or a family you offer to help.\n'
+              '• Your weight and health notes are never shown to other users.\n'
+              '• A family\'s phone number and the patient\'s full name are shown only to donors who offer to help.\n'
+              '• If you decline an ask, that person cannot ask you again for 3 days.\n'
+              '• Turn off "Available to donate" to hide from search, or delete your account anytime.\n'
+              '• Blood bank staff can see full donor details to manage donations safely.',
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
