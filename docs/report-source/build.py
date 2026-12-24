@@ -28,7 +28,9 @@ S = {
     "issue": snip("backend/core.js", "route('POST', '/api/requests/:id/issue'", None, "});"),
     "worker": snip("backend/worker.js", "// Blood Bank API", 27),
     "dart": snip("app/lib/api.dart", "Future<dynamic> _send(", 31),
-    "main": snip("app/lib/main.dart", "void main()", 5) ,
+    "main": snip("app/lib/main.dart", "Future<void> main()", 5) ,
+    "push": snip("backend/core.js", "async function sendPush(userId", None, "}"),
+    "pushapp": snip("app/lib/push.dart", "  /// Ask for permission (Android 13+)", None, "  }"),
     "schema": "<pre>" + html.escape((PROJ / "backend/schema.sql").read_text().rstrip()) + "</pre>",
 }
 # auth: include the closing lines of checkPassword
@@ -38,9 +40,9 @@ j = next(k for k, l in enumerate(L) if l.startswith("function checkPassword"))
 S["auth"] = "<pre>" + html.escape("\n".join(L[i:j + 5])) + "</pre>"
 # main.dart: main() + the login gate at the end of build()
 M = lines("app/lib/main.dart")
-a = next(k for k, l in enumerate(M) if l.startswith("void main()"))
+a = next(k for k, l in enumerate(M) if l.startswith("Future<void> main()"))
 b = next(k for k, l in enumerate(M) if "home: ListenableBuilder(" in l)
-S["main"] = "<pre>" + html.escape("\n".join(M[a:a + 5] + ["// ... theme setup omitted ..."] + M[b:b + 13])) + "</pre>"
+S["main"] = "<pre>" + html.escape("\n".join(M[a:a + 6] + ["// ... theme setup omitted ..."] + M[b:b + 13])) + "</pre>"
 for k, v in S.items():
     src = src.replace(f"@@SNIP_{k}@@", v)
 
@@ -73,6 +75,9 @@ DESC = {
  "stock_issues": ("Units given from stock to a request", {
    "id": "Unique number", "request_id": "Request that received the units", "lot_id": "Lot the units came from", "blood_group": "Group issued",
    "units": "Units issued", "issued_by": "Staff member", "issued_at": "When the units were issued"}),
+ "push_tokens": ("Phones that receive push notifications", {
+   "token": "Firebase Cloud Messaging registration token of one installed app", "user_id": "User logged in on that phone",
+   "updated_at": "When the phone last sent its token"}),
  "donor_asks": ("A user asking one donor to donate", {
    "id": "Unique number", "requester_id": "User who asked", "donor_id": "Donor who was asked", "request_id": "Linked request (optional)",
    "message": "Where and when blood is needed", "status": "Pending, Accepted, Declined or Cancelled", "created_at": "When the ask was sent", "responded_at": "When the donor answered"}),
@@ -113,6 +118,8 @@ API = [
   ("GET", "/api/me", "User", "Own account and donor profile"),
   ("PUT", "/api/me/donor", "User", "Create or update own donor profile"),
   ("PATCH", "/api/me/donor/availability", "User", "Turn availability on or off"),
+  ("PUT", "/api/me/push-token", "User", "Save this phone's notification token"),
+  ("DELETE", "/api/me/push-token?token=", "User", "Stop notifications on this phone"),
   ("DELETE", "/api/me/donor", "User", "Remove own donor profile"),
   ("DELETE", "/api/me", "User", "Delete own account and data")]),
  ("Donors & asks", [
@@ -150,7 +157,7 @@ for grp, items in API:
     for m, p, who, d in items:
         rows.append(f"<tr><td><b>{m}</b></td><td><code>{html.escape(p)}</code></td><td>{who}</td><td>{d}</td></tr>")
 src = src.replace("@@API_TABLE@@", f"""<table><thead><tr><th style="width:11%">Method</th><th style="width:40%">Endpoint</th><th style="width:13%">Access</th><th>Purpose</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table><p class="cap">@@TAB_api@@ REST API endpoints (35 routes)</p>""")
+<tbody>{''.join(rows)}</tbody></table><p class="cap">@@TAB_api@@ REST API endpoints (37 routes)</p>""")
 
 # ---------- numbering ----------
 # chapter of each position
@@ -241,3 +248,21 @@ pdf2 = HERE / "_pass2.pdf"
 render(final, pdf2)
 (HERE / "final.html").write_text(final)
 import json; json.dump({"body_start": pages.get("ch1")}, open(HERE / "_meta.json", "w"))
+
+# ---------- page numbers + save ----------
+import io
+from pypdf import PdfWriter
+from reportlab.pdfgen import canvas
+body = pages.get("ch1")
+roman = ["", "i","ii","iii","iv","v","vi","vii","viii","ix","x","xi","xii","xiii","xiv","xv"]
+w = PdfWriter(clone_from=str(pdf2)); mm = 72 / 25.4
+for i, pg in enumerate(w.pages):
+    if i == 0: continue
+    label = str(i - body + 1) if i >= body else roman[i]
+    W, H = float(pg.mediabox.width), float(pg.mediabox.height)
+    buf = io.BytesIO(); c = canvas.Canvas(buf, pagesize=(W, H)); c.setFont("Times-Roman", 11)
+    c.drawCentredString((30 * mm + (W - 22 * mm)) / 2, 13 * mm, label); c.save()
+    buf.seek(0); pg.merge_page(PdfReader(buf).pages[0])
+w.add_metadata({"/Title": "Blood Bank: A Mobile Blood Donation and Management System - Final Year Project Report"})
+OUT = PROJ / "Blood-Bank-Final-Year-Report.pdf"
+w.write(str(OUT)); print("saved", OUT, len(w.pages), "pages")

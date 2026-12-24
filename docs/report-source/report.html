@@ -55,7 +55,7 @@
   .toc .l3 { padding-left: 32pt; font-size: 11pt; }
   .mk { position: absolute; font-size: 4px; line-height: 1; color: #fff; white-space: nowrap; }
   .shots { display: flex; justify-content: space-between; gap: 8pt; }
-  .shots div { width: 24%; text-align: center; font-size: 9.5pt; }
+  .shots div { width: 19%; text-align: center; font-size: 9pt; }
   .shots img { width: 100%; border: 0.6pt solid #999; border-radius: 6pt; }
   .kw { font-style: italic; }
   .sig { margin-top: 40pt; display: flex; justify-content: space-between; }
@@ -124,9 +124,9 @@
   <span class="mk">@@KEY_abs@@</span>
   <h1>Abstract</h1>
   <p>When a patient needs blood, families in Nepal still depend mostly on phone calls, personal contacts and social media posts. These methods are slow, often reach donors whose blood group is not compatible or who donated too recently, and publish donors' phone numbers to everyone. Blood bank stock is usually not visible to the public.</p>
-  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list.</p>
-  <p>The system was developed using an incremental model in four releases (v1.0 to v1.3). Twelve API test cases on the live system and twenty unit test cases of the core rules passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
-  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, donor privacy</span></p>
+  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. The app also has a side navigation drawer and can download and install its own updates.</p>
+  <p>The system was developed using an incremental model in five releases (v1.0 to v1.4). Twelve API test cases on the live system and twenty-four unit test cases of the core rules and the notification sender passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
+  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, push notification, Firebase Cloud Messaging, donor privacy</span></p>
 </section>
 
 <section class="front">
@@ -156,13 +156,16 @@
     <tr><td>CSV</td><td>Comma-Separated Values</td></tr>
     <tr><td>DFD</td><td>Data Flow Diagram</td></tr>
     <tr><td>ER</td><td>Entity Relationship</td></tr>
+    <tr><td>FCM</td><td>Firebase Cloud Messaging</td></tr>
     <tr><td>FEFO</td><td>First Expiry, First Out</td></tr>
     <tr><td>FK / PK</td><td>Foreign Key / Primary Key</td></tr>
     <tr><td>HMAC</td><td>Hash-based Message Authentication Code</td></tr>
     <tr><td>HTTP(S)</td><td>HyperText Transfer Protocol (Secure)</td></tr>
     <tr><td>JSON</td><td>JavaScript Object Notation</td></tr>
     <tr><td>JWT</td><td>JSON Web Token</td></tr>
+    <tr><td>OAuth</td><td>Open Authorization</td></tr>
     <tr><td>REST</td><td>Representational State Transfer</td></tr>
+    <tr><td>RS256</td><td>RSA signature with SHA-256</td></tr>
     <tr><td>SDK</td><td>Software Development Kit</td></tr>
     <tr><td>SQL</td><td>Structured Query Language</td></tr>
     <tr><td>TLS</td><td>Transport Layer Security</td></tr>
@@ -179,7 +182,7 @@
 
   <h2>1.1 Introduction</h2>
   <p>Blood cannot be manufactured; it can only come from donors. Hospitals and blood banks depend on voluntary donors, and when the right blood group is not in stock, the patient's family has to find a donor themselves, often within hours. In practice this search happens through phone calls, relatives and posts on social media, which spread a request widely but do not check whether a donor can safely give blood to that patient.</p>
-  <p><b>Blood Bank</b> is a mobile blood donation and management system that brings donors, people who need blood and blood bank staff together in one Android application backed by a central database. Donors register their blood group, district, weight and last donation date. The system then knows which donors are compatible with a patient and which of them are eligible to donate today. Families post requests and ask suitable donors directly, and donors decide whether to share their contact details. Staff use the same application to record donations, keep track of stock and its expiry, and issue units to requests.</p>
+  <p><b>Blood Bank</b> is a mobile blood donation and management system that brings donors, people who need blood and blood bank staff together in one Android application backed by a central database. Donors register their blood group, district, weight and last donation date. The system then knows which donors are compatible with a patient and which of them are eligible to donate today. Families post requests and ask suitable donors directly; the donor gets a notification on their phone and decides whether to share their contact details. Staff use the same application to record donations, keep track of stock and its expiry, and issue units to requests.</p>
 
   <h2>1.2 Problem Statement</h2>
   <p>The current way of finding blood has the following problems:</p>
@@ -198,6 +201,7 @@
     <li>To allow people who need blood to post requests, ask donors to donate, and track how many units have been received.</li>
     <li>To protect donor privacy by showing only limited public details and sharing phone numbers only after a donor accepts a request.</li>
     <li>To provide blood bank staff with tools to record donations, manage stock with expiry dates, issue units safely and manage users.</li>
+    <li>To notify donors instantly through push notifications in the phone's notification bar when someone asks them for blood.</li>
   </ol>
 
   <h2>1.4 Scope and Limitations</h2>
@@ -206,13 +210,15 @@
     <li>Covers all 77 districts of Nepal and all eight ABO/Rh blood groups (A+, A−, B+, B−, AB+, AB−, O+, O−).</li>
     <li>Three types of users: general users (people who need blood), donors and blood bank staff (administrators).</li>
     <li>Donor registration, eligibility checking, compatible donor search, blood requests, ask-to-donate with consent, stock management, donation records, user management and CSV export.</li>
+    <li>Push notifications in the notification bar when a donor is asked, when a donor answers, and when a donor offers to help on a request.</li>
+    <li>A side navigation drawer (hamburger menu) and an in-app update that downloads and installs new versions.</li>
     <li>Works on Android 5.0 and newer; recently viewed screens are cached so the app opens instantly and works on weak connections.</li>
     <li>A public website for downloading the app, with a demo video, installation guide and donor information.</li>
   </ul>
   <h3>1.4.2 Limitations</h3>
   <ul>
     <li>The app is built for Android only; there is no iOS or full web version.</li>
-    <li>There are no push notifications; donors see new asks when they open the app.</li>
+    <li>Push notifications need Google Play services on the phone, and the user must allow notifications (Android 13 and newer ask for permission).</li>
     <li>Phone numbers are not verified by SMS one-time password at registration.</li>
     <li>Medical eligibility is checked only by age, weight, donation gap and availability; final screening is still done by blood bank staff.</li>
     <li>The system manages one blood bank's stock and is not integrated with hospital systems.</li>
@@ -220,27 +226,30 @@
   </ul>
 
   <h2>1.5 Development Methodology</h2>
-  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy, came from users after the first release.</p>
+  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy and push notifications, came from the client after the first releases.</p>
   <figure>
   <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
     <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
     <rect x="5" y="10" width="590" height="30" fill="#f3f3f3" stroke="#555"/>
     <text x="300" y="30" font-size="12" text-anchor="middle" font-weight="bold">Overall planning: requirements, architecture and database design</text>
-    <g font-size="10.5">
-      <rect x="5" y="60" width="135" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="72" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 1 (v1.0)</text>
-      <text x="14" y="98">Accounts, login</text><text x="14" y="114">Donor profiles</text><text x="14" y="130">Find donors</text><text x="14" y="146">Blood requests</text><text x="14" y="162">Stock, donations</text><text x="14" y="178">Download website</text>
-      <rect x="155" y="60" width="135" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="222" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 2 (v1.1)</text>
-      <text x="164" y="98">Offline cache</text><text x="164" y="114">Update banner</text><text x="164" y="130">Share requests</text><text x="164" y="146">Staff tools, CSV</text><text x="164" y="162">All 77 districts</text><text x="164" y="178">Delete account</text>
-      <rect x="305" y="60" width="135" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="372" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 3 (v1.2)</text>
-      <text x="314" y="98">Privacy by design</text><text x="314" y="114">Masked names</text><text x="314" y="130">Ask to donate</text><text x="314" y="146">Accept / decline</text><text x="314" y="162">Private contacts</text><text x="314" y="178">Demo video</text>
-      <rect x="455" y="60" width="140" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="525" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
-      <text x="464" y="98">Move to owner's</text><text x="464" y="114">cloud accounts</text><text x="464" y="130">Data migration</text><text x="464" y="146">Old-app redirect</text><text x="464" y="162">Handover guide</text>
+    <g font-size="9.5">
+      <rect x="5" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="58" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 1 (v1.0)</text>
+      <text x="12" y="98">Accounts, login</text><text x="12" y="113">Donor profiles</text><text x="12" y="128">Find donors</text><text x="12" y="143">Blood requests</text><text x="12" y="158">Stock, donations</text><text x="12" y="173">Download website</text>
+      <rect x="126" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="179" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 2 (v1.1)</text>
+      <text x="133" y="98">Offline cache</text><text x="133" y="113">Update banner</text><text x="133" y="128">Share requests</text><text x="133" y="143">Staff tools, CSV</text><text x="133" y="158">All 77 districts</text><text x="133" y="173">Delete account</text>
+      <rect x="247" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="300" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 3 (v1.2)</text>
+      <text x="254" y="98">Privacy by design</text><text x="254" y="113">Masked names</text><text x="254" y="128">Ask to donate</text><text x="254" y="143">Accept / decline</text><text x="254" y="158">Private contacts</text><text x="254" y="173">Demo video</text>
+      <rect x="368" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="421" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
+      <text x="375" y="98">Move to owner's</text><text x="375" y="113">cloud accounts</text><text x="375" y="128">Data migration</text><text x="375" y="143">Old-app redirect</text><text x="375" y="158">Handover guide</text>
+      <rect x="489" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c" stroke-width="1.6"/>
+      <text x="542" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 5 (v1.4)</text>
+      <text x="496" y="98">Push notifications</text><text x="496" y="113">(Firebase)</text><text x="496" y="128">Navigation drawer</text><text x="496" y="143">In-app update</text><text x="496" y="158">with SHA-256 check</text>
     </g>
-    <path d="M140,125 L153,125" stroke="#333" marker-end="url(#a1)"/><path d="M290,125 L303,125" stroke="#333" marker-end="url(#a1)"/><path d="M440,125 L453,125" stroke="#333" marker-end="url(#a1)"/>
+    <path d="M111,125 L124,125" stroke="#333" marker-end="url(#a1)"/><path d="M232,125 L245,125" stroke="#333" marker-end="url(#a1)"/><path d="M353,125 L366,125" stroke="#333" marker-end="url(#a1)"/><path d="M474,125 L487,125" stroke="#333" marker-end="url(#a1)"/>
   </svg>
   </figure>
   <p class="cap">@@FIG_incremental@@ Incremental development model used in the project</p>
@@ -279,6 +288,7 @@
     <li><b>REST API:</b> an architectural style where the client and server exchange resources over HTTP using methods such as GET, POST, PUT, PATCH and DELETE, usually in JSON format.</li>
     <li><b>Serverless computing:</b> code runs on a provider's infrastructure only when a request arrives, so there is no server to maintain. Cloudflare Workers run JavaScript at data centres around the world [4].</li>
     <li><b>Relational database:</b> PostgreSQL is an open-source relational database with strong support for constraints, transactions and SQL [5]. Neon provides PostgreSQL as a managed serverless service [6].</li>
+    <li><b>Push notifications:</b> Firebase Cloud Messaging (FCM) is Google's free service that delivers messages to Android phones. Each installed app gets a registration token; the server sends a message to that token through the FCM HTTP v1 API, and Android shows it in the notification bar even when the app is closed [13].</li>
     <li><b>Token-based authentication:</b> a JSON Web Token (JWT) is a signed token that proves who the user is on each request without server-side sessions [7]. Passwords are stored as salted <i>scrypt</i> hashes [8], a slow hash designed to resist brute-force attacks.</li>
   </ul>
 
@@ -300,6 +310,7 @@
       <tr><td>Blood requests with progress tracking</td><td>No</td><td>Partly</td><td>Partly</td><td>Yes</td></tr>
       <tr><td>Stock with expiry and safe issuing</td><td>Manual</td><td>Yes</td><td>No</td><td>Yes</td></tr>
       <tr><td>Usable on a phone, works on weak networks</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Donor notified on the phone when asked</td><td>Phone call</td><td>No</td><td>Rarely</td><td>Yes (push)</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_compare@@ Comparison of existing approaches with the proposed system</p>
@@ -329,7 +340,9 @@
       <tr><td>FR-11</td><td>Manage users: search users, reset forgotten passwords, give or remove staff access.</td><td>Staff</td></tr>
       <tr><td>FR-12</td><td>Export the donor list as a CSV file for spreadsheets.</td><td>Staff</td></tr>
       <tr><td>FR-13</td><td>Delete own account and personal data.</td><td>All</td></tr>
-      <tr><td>FR-14</td><td>Notify the user in the app when a newer version is available.</td><td>All</td></tr>
+      <tr><td>FR-14</td><td>Show when a newer version is available, and download and install it from inside the app.</td><td>All</td></tr>
+      <tr><td>FR-15</td><td>Send a push notification to the notification bar when a donor is asked to donate, when the donor accepts or declines, and when a donor offers to help on a request; tapping it opens the related screen.</td><td>Donor, User</td></tr>
+      <tr><td>FR-16</td><td>Provide a side navigation drawer (hamburger menu) with all main screens, settings and help.</td><td>All</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_fr@@ Functional requirements</p>
@@ -342,13 +355,13 @@
     <g fill="#fff" stroke="#8a1c1c" font-size="10.5">
       <ellipse cx="208" cy="60" rx="80" ry="15"/><ellipse cx="208" cy="100" rx="80" ry="15"/><ellipse cx="208" cy="150" rx="80" ry="15"/>
       <ellipse cx="208" cy="190" rx="80" ry="15"/><ellipse cx="208" cy="230" rx="80" ry="15"/><ellipse cx="208" cy="270" rx="80" ry="15"/><ellipse cx="208" cy="310" rx="80" ry="15"/>
-      <ellipse cx="392" cy="60" rx="80" ry="15"/><ellipse cx="392" cy="100" rx="80" ry="15"/><ellipse cx="392" cy="140" rx="80" ry="15"/><ellipse cx="392" cy="180" rx="80" ry="15"/>
+      <ellipse cx="392" cy="60" rx="80" ry="15"/><ellipse cx="392" cy="100" rx="80" ry="15"/><ellipse cx="392" cy="140" rx="80" ry="15"/><ellipse cx="392" cy="180" rx="80" ry="15"/><ellipse cx="392" cy="220" rx="80" ry="15"/>
       <ellipse cx="392" cy="270" rx="80" ry="15"/><ellipse cx="392" cy="310" rx="80" ry="15"/><ellipse cx="392" cy="350" rx="80" ry="15"/><ellipse cx="392" cy="390" rx="80" ry="15"/><ellipse cx="392" cy="430" rx="80" ry="15"/>
     </g>
     <g font-size="10" text-anchor="middle">
       <text x="208" y="64">Register account</text><text x="208" y="104">Log in</text><text x="208" y="154">Find compatible donors</text>
       <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile / password</text>
-      <text x="392" y="64">Create donor profile</text><text x="392" y="104">Set availability</text><text x="392" y="144">Accept / decline ask</text><text x="392" y="184">Offer help on request</text>
+      <text x="392" y="64">Create donor profile</text><text x="392" y="104">Set availability</text><text x="392" y="144">Accept / decline ask</text><text x="392" y="184">Offer help on request</text><text x="392" y="224">Receive push notification</text>
       <text x="392" y="274">Record donation</text><text x="392" y="314">Manage stock / issue units</text><text x="392" y="354">Manage users</text><text x="392" y="394">Export donor list (CSV)</text><text x="392" y="434">View dashboard</text>
     </g>
     <g stroke="#111" fill="none" stroke-width="1.2">
@@ -361,7 +374,7 @@
     <g stroke="#555" stroke-width=".8">
       <path d="M58,80 L128,60"/><path d="M58,82 L128,100"/>
       <path d="M58,220 L128,150"/><path d="M58,220 L128,190"/><path d="M58,220 L128,230"/><path d="M58,220 L128,270"/><path d="M58,220 L128,310"/>
-      <path d="M542,110 L472,60"/><path d="M542,110 L472,100"/><path d="M542,110 L472,140"/><path d="M542,110 L472,180"/>
+      <path d="M542,110 L472,60"/><path d="M542,110 L472,100"/><path d="M542,110 L472,140"/><path d="M542,110 L472,180"/><path d="M542,110 L472,220"/>
       <path d="M542,340 L472,270"/><path d="M542,340 L472,310"/><path d="M542,340 L472,350"/><path d="M542,340 L472,390"/><path d="M542,340 L472,430"/>
     </g>
   </svg>
@@ -374,7 +387,7 @@
     <tbody>
       <tr><td>Actors</td><td>User (requester), Donor</td></tr>
       <tr><td>Pre-condition</td><td>The requester is logged in; the donor has consented and is available.</td></tr>
-      <tr><td>Main flow</td><td>1. Requester searches donors for the patient's group. 2. The system lists compatible donors with masked names. 3. Requester taps <i>Ask</i>, links an open request or writes a message (at least 10 characters). 4. The system checks compatibility and the daily limit (15 asks per day) and saves the ask as <i>Pending</i>. 5. The donor sees the ask and taps <i>Accept</i>. 6. The system shares the donor's name and phone with the requester and the requester's phone with the donor.</td></tr>
+      <tr><td>Main flow</td><td>1. Requester searches donors for the patient's group. 2. The system lists compatible donors with masked names. 3. Requester taps <i>Ask</i>, links an open request or writes a message (at least 10 characters). 4. The system checks compatibility and the daily limit (15 asks per day) and saves the ask as <i>Pending</i>. 5. The donor receives a push notification, opens the ask and taps <i>Accept</i>. 6. The system shares the donor's name and phone with the requester and the requester's phone with the donor, and notifies the requester.</td></tr>
       <tr><td>Alternate flow</td><td>5a. The donor declines: the requester sees "not available" and is not allowed to ask the same donor again for 3 days. The requester may also cancel a pending ask.</td></tr>
       <tr><td>Post-condition</td><td>The ask is Accepted, Declined or Cancelled; an accepted ask linked to a request also counts as an offer on that request.</td></tr>
     </tbody>
@@ -388,7 +401,7 @@
       <tr><td>Performance</td><td>API answers within about one second from Nepal. The API is placed in the same cloud region as the database (US East 2), which reduced each request from 3–4 s to under 1 s.</td></tr>
       <tr><td>Security</td><td>HTTPS only; passwords hashed with scrypt and a random salt; signed tokens valid for 60 days; login locked for 10 minutes after 8 wrong attempts; staff-only routes checked on the server; database secrets kept outside the code.</td></tr>
       <tr><td>Privacy</td><td>Public donor view limited to "First L.", group, district and eligibility; contact shared only after consent; patients' full names and family phone numbers shown only to the request owner, staff and responding donors; users can delete their own data.</td></tr>
-      <tr><td>Usability</td><td>Simple bottom-tab navigation, plain-language error messages, large tap targets and one-tap call and share.</td></tr>
+      <tr><td>Usability</td><td>Bottom tabs plus a side navigation drawer, plain-language error messages, large tap targets and one-tap call and share.</td></tr>
       <tr><td>Availability</td><td>Serverless hosting with no single server to fail; the app caches recent screens to work on weak connections.</td></tr>
       <tr><td>Data integrity</td><td>Database CHECK, UNIQUE and FOREIGN KEY constraints; stock is issued inside a transaction with row locking.</td></tr>
       <tr><td>Maintainability</td><td>One shared API core used by both the cloud Worker and a local Node.js server; the full release is one script.</td></tr>
@@ -403,7 +416,7 @@
   <h3>3.2.2 Operational Feasibility</h3>
   <p>Most people in Nepal use Android smartphones, and the app needs only a phone number and a password to start. Staff do their work from the same app, so no separate computer system or training on new hardware is required.</p>
   <h3>3.2.3 Economic Feasibility</h3>
-  <p>Development tools are free. Cloudflare Workers' free plan allows 100,000 requests per day, and Neon offers a free PostgreSQL tier, which is enough for a single blood bank. The app is distributed as an APK from the project's website, so there is no app store fee. A custom domain name is optional, at roughly Rs 1,500 per year.</p>
+  <p>Development tools are free. Cloudflare Workers' free plan allows 100,000 requests per day, and Neon offers a free PostgreSQL tier, which is enough for a single blood bank. Firebase Cloud Messaging is free with no message limit. The app is distributed as an APK from the project's website, so there is no app store fee. A custom domain name is optional, at roughly Rs 1,500 per year.</p>
   <h3>3.2.4 Schedule Feasibility</h3>
   <p>The work was divided into phases that fit within the academic session, as shown in the Gantt chart.</p>
   <figure>
@@ -430,9 +443,9 @@
 
   <h2>3.3 Analysis</h2>
   <h3>3.3.1 Data Modelling: Entity Relationship Diagram</h3>
-  <p>The system has eight entities. <i>users</i> are people who log in. A user can have at most one <i>donors</i> profile. Users post <i>requests</i> and send <i>donor_asks</i> to donors. Donors answer requests through <i>request_responses</i> and give <i>donations</i>. Donations create <i>stock_lots</i>, and units given out from lots to requests are recorded as <i>stock_issues</i>.</p>
+  <p>The system has nine entities. <i>users</i> are people who log in. A user can have at most one <i>donors</i> profile. Users post <i>requests</i> and send <i>donor_asks</i> to donors. Donors answer requests through <i>request_responses</i> and give <i>donations</i>. Donations create <i>stock_lots</i>, and units given out from lots to requests are recorded as <i>stock_issues</i>. Each phone where a user is logged in has a <i>push_tokens</i> row, used to send notifications.</p>
   <figure>
-  <svg viewBox="0 0 600 560" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+  <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
     <g stroke="#555" stroke-width="1" fill="none">
       <path d="M90,40 V18 H510 V40"/>
       <path d="M165,90 H225"/><path d="M375,90 H435"/>
@@ -442,6 +455,13 @@
       <path d="M470,148 V238 H120 V262"/>
       <path d="M90,374 V440"/><path d="M165,490 H225"/><path d="M300,378 V440"/>
       <path d="M510,148 V262"/>
+      <path d="M585,395 H596 V8 H55 V40"/>
+    </g>
+    <g font-size="10" font-weight="bold" fill="#8a1c1c"><text x="44" y="36">1</text><text x="588" y="390">N</text></g>
+    <g>
+      <rect x="435" y="362" width="150" height="70" fill="#fff" stroke="#333"/><rect x="435" y="362" width="150" height="18" fill="#8a1c1c"/>
+      <text x="510" y="375" text-anchor="middle" fill="#fff" font-weight="bold">push_tokens</text>
+      <text x="440" y="394"><tspan font-weight="bold">PK</tspan> token</text><text x="440" y="408"><tspan font-weight="bold">FK</tspan> user_id → users</text><text x="440" y="422">updated_at</text>
     </g>
     <g font-size="10" font-weight="bold" fill="#8a1c1c">
       <text x="80" y="36">1</text><text x="500" y="36">0..1</text>
@@ -496,15 +516,16 @@
       <text x="230" y="472"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="486"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="230" y="500"><tspan font-weight="bold">FK</tspan> lot_id → stock_lots</text><text x="230" y="514"><tspan font-weight="bold">FK</tspan> issued_by → users</text><text x="230" y="528">blood_group, units</text><text x="230" y="542">issued_at</text>
     </g>
     <g font-size="9" fill="#444" font-style="italic">
-      <text x="400" y="420">Relationships</text>
-      <text x="400" y="436">users 1 — 0..1 donors (profile)</text>
-      <text x="400" y="450">users 1 — N requests, donor_asks</text>
-      <text x="400" y="464">donors 1 — N donor_asks, donations,</text>
-      <text x="400" y="478">          request_responses</text>
-      <text x="400" y="492">requests 1 — N responses, donations,</text>
-      <text x="400" y="506">          stock_issues, donor_asks</text>
-      <text x="400" y="520">donations 1 — 0..1 stock_lots</text>
-      <text x="400" y="534">stock_lots 1 — N stock_issues</text>
+      <text x="400" y="452">Relationships</text>
+      <text x="400" y="468">users 1 — 0..1 donors (profile)</text>
+      <text x="400" y="482">users 1 — N requests, donor_asks</text>
+      <text x="400" y="496">donors 1 — N donor_asks, donations,</text>
+      <text x="400" y="510">          request_responses</text>
+      <text x="400" y="524">requests 1 — N responses, donations,</text>
+      <text x="400" y="538">          stock_issues, donor_asks</text>
+      <text x="400" y="552">donations 1 — 0..1 stock_lots</text>
+      <text x="400" y="566">stock_lots 1 — N stock_issues</text>
+      <text x="400" y="580">users 1 — N push_tokens (phones)</text>
     </g>
   </svg>
   </figure>
@@ -597,7 +618,7 @@
   </svg>
   </figure>
   <p class="cap">@@FIG_dfd1@@ Level 1 DFD</p>
-  <p>In the Level 1 DFD, process 1.0 checks login details against D1. Process 2.0 lets a donor maintain their profile in D2. Process 3.0 reads compatible, available donors from D2 and returns a masked list. Process 4.0 stores requests in D3. Process 5.0 stores asks in D4 and returns contact details only after acceptance. Process 6.0 lets staff record donations and stock in D5 and updates the request status in D3.</p>
+  <p>In the Level 1 DFD, process 1.0 checks login details against D1. Process 2.0 lets a donor maintain their profile in D2. Process 3.0 reads compatible, available donors from D2 and returns a masked list. Process 4.0 stores requests in D3. Process 5.0 stores asks in D4, sends push notifications to the donor and the requester through Firebase Cloud Messaging (using the phone tokens kept with D1), and returns contact details only after acceptance. Process 6.0 lets staff record donations and stock in D5 and updates the request status in D3.</p>
 </section>
 
 <!-- ======================= CHAPTER 4 ======================= -->
@@ -607,9 +628,9 @@
   <h1>System Design</h1>
 
   <h2>4.1 System Architecture</h2>
-  <p>The system follows a three-tier client–server architecture. The <b>presentation tier</b> is the Flutter Android app. The <b>application tier</b> is the REST API running as a Cloudflare Worker, which holds all business rules and security checks. The <b>data tier</b> is a PostgreSQL database on Neon. A second Worker serves the public download website, the APK files and a <code>version.json</code> file that the app reads to show an update banner.</p>
+  <p>The system follows a three-tier client–server architecture. The <b>presentation tier</b> is the Flutter Android app. The <b>application tier</b> is the REST API running as a Cloudflare Worker, which holds all business rules and security checks. The <b>data tier</b> is a PostgreSQL database on Neon. A second Worker serves the public download website, the APK files and a <code>version.json</code> file that the app reads to offer updates. For push notifications the API calls <b>Firebase Cloud Messaging</b>, which delivers the message to the phone's notification bar.</p>
   <figure>
-  <svg viewBox="0 0 600 330" xmlns="http://www.w3.org/2000/svg" font-size="10">
+  <svg viewBox="0 0 600 420" xmlns="http://www.w3.org/2000/svg" font-size="10">
     <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
     <g font-size="10.5" font-weight="bold" fill="#555" text-anchor="middle"><text x="85" y="16">Presentation tier</text><text x="300" y="16">Application tier (Cloudflare)</text><text x="520" y="16">Data tier (Neon)</text></g>
     <rect x="10" y="30" width="150" height="190" rx="6" fill="#fafafa" stroke="#333"/>
@@ -618,14 +639,14 @@
     <text x="85" y="182" text-anchor="middle">Users, donors, staff</text><text x="85" y="196" text-anchor="middle">Dart · cached screens</text><text x="85" y="210" text-anchor="middle">token in device storage</text>
     <rect x="215" y="30" width="170" height="190" rx="6" fill="#fff" stroke="#8a1c1c" stroke-width="1.5"/>
     <text x="300" y="50" text-anchor="middle" font-weight="bold">Worker: bloodbank-api</text>
-    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (35 REST routes)</text>
+    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (37 REST routes)</text>
     <rect x="230" y="92" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="108" text-anchor="middle">Auth: JWT + scrypt, roles</text>
     <rect x="230" y="124" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="140" text-anchor="middle">Rules: compatibility, eligibility</text>
     <rect x="230" y="156" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="172" text-anchor="middle">Privacy masking, validation</text>
     <text x="300" y="204" text-anchor="middle">core.js · placed in aws:us-east-2</text></g>
     <rect x="445" y="40" width="150" height="170" rx="6" fill="#fff" stroke="#333"/>
     <ellipse cx="520" cy="70" rx="45" ry="12" fill="#f4e6e6" stroke="#8a1c1c"/><path d="M475,70 V140 A45,12 0 0 0 565,140 V70" fill="#f4e6e6" stroke="#8a1c1c"/>
-    <text x="520" y="105" text-anchor="middle" font-weight="bold">PostgreSQL</text><text x="520" y="120" text-anchor="middle">8 tables</text>
+    <text x="520" y="105" text-anchor="middle" font-weight="bold">PostgreSQL</text><text x="520" y="120" text-anchor="middle">9 tables</text>
     <text x="520" y="175" text-anchor="middle">Neon (serverless)</text><text x="520" y="189" text-anchor="middle">AWS US East 2</text>
     <path d="M160,110 L213,110" stroke="#333" marker-end="url(#a4)" marker-start="url(#a4)"/>
     <text x="187" y="100" text-anchor="middle" font-size="8.5">HTTPS</text><text x="187" y="126" text-anchor="middle" font-size="8.5">JSON</text>
@@ -639,12 +660,18 @@
     <rect x="445" y="255" width="150" height="60" rx="6" fill="#fafafa" stroke="#333" stroke-dasharray="4 3"/>
     <text x="520" y="280" text-anchor="middle">Web browser</text><text x="520" y="295" text-anchor="middle" font-size="9">(visitors)</text>
     <path d="M445,285 L387,285" stroke="#333" marker-end="url(#a4)"/>
+    <rect x="10" y="345" width="150" height="62" rx="6" fill="#fff" stroke="#8a1c1c" stroke-width="1.3"/>
+    <text x="85" y="366" text-anchor="middle" font-weight="bold">Firebase Cloud</text><text x="85" y="380" text-anchor="middle" font-weight="bold">Messaging (Google)</text><text x="85" y="396" text-anchor="middle" font-size="9">HTTP v1 · OAuth (RS256)</text>
+    <path d="M245,220 L150,343" stroke="#8a1c1c" marker-end="url(#a4)"/>
+    <text x="205" y="300" font-size="8.5" fill="#8a1c1c">push message</text>
+    <path d="M40,345 L40,222" stroke="#8a1c1c" marker-end="url(#a4)"/>
+    <text x="46" y="330" font-size="8.5" fill="#8a1c1c">notification bar</text>
   </svg>
   </figure>
   <p class="cap">@@FIG_arch@@ System architecture</p>
 
   <h2>4.2 Database Design</h2>
-  <p>The database is designed in third normal form (3NF): every table has a single-column surrogate primary key, every non-key column depends only on that key, and relationships are stored as foreign keys. The <i>donors</i> table keeps its own name and phone (rather than only referencing <i>users</i>) on purpose, because staff can register donors who do not have the app; when such a person later registers with the same phone number, the donor record is linked to the new account automatically. Domain rules are enforced in the database with <code>CHECK</code> constraints (valid blood groups, units between 1 and 20, valid statuses), <code>UNIQUE</code> constraints (one account per phone, one donor profile per user, one response per donor per request) and a partial unique index that allows only one pending ask from a user to the same donor.</p>
+  <p>The database is designed in third normal form (3NF): every table has a single-column surrogate primary key, every non-key column depends only on that key, and relationships are stored as foreign keys. The <i>donors</i> table keeps its own name and phone (rather than only referencing <i>users</i>) on purpose, because staff can register donors who do not have the app; when such a person later registers with the same phone number, the donor record is linked to the new account automatically. Domain rules are enforced in the database with <code>CHECK</code> constraints (valid blood groups, units between 1 and 20, valid statuses), <code>UNIQUE</code> constraints (one account per phone, one donor profile per user, one response per donor per request, one row per phone token) and a partial unique index that allows only one pending ask from a user to the same donor.</p>
 
   @@SCHEMA_TABLES@@
 
@@ -745,7 +772,22 @@
     <li><b>Ask limit:</b> a user can send at most 15 asks per day, and cannot ask a donor again within 3 days of being declined.</li>
   </ul>
 
-  <h2>4.5 Sequence Diagram: Ask to Donate</h2>
+  <h3>4.4.6 Push Notification Delivery</h3>
+  <p>A notification is sent after an event: a new ask (to the donor), an accepted or declined ask (to the requester), or a first offer on a request (to the request owner). The steps are:</p>
+  <ol>
+    <li>The API saves the event in the database and queues the notification, then answers the app immediately. The Worker keeps running for the queued task (<code>ctx.waitUntil</code>), so the user never waits for Google.</li>
+    <li>It looks up every phone token of the receiving user in <i>push_tokens</i>.</li>
+    <li>It gets an OAuth access token from Google by signing a JSON Web Token with the Firebase service account's private key (RS256, Web Crypto API). The access token is cached for about one hour.</li>
+    <li>It sends one message per phone to the FCM HTTP v1 endpoint, with a title, a short body, data for opening the right screen, high priority and the <i>blood_alerts</i> channel.</li>
+    <li>If FCM answers that a token is no longer registered (the app was uninstalled), the token is deleted.</li>
+  </ol>
+  <p>For privacy, a notification never contains a phone number: it shows only the masked name ("Ram T."), the blood group and the hospital. When the phone is locked or the app is closed, Android shows the notification itself; when the app is open, the app shows it in the bar with a local notification. Tapping it opens the Asks screen or the request.</p>
+
+  <h3>4.4.7 In-App Update</h3>
+  <p>The app reads <code>downloads/version.json</code> from the website, which contains the latest version, the file size and the SHA-256 checksum of each APK. If the version is newer, the app offers <i>Update now</i>. It chooses the 64-bit or 32-bit APK from the phone's processor type (<code>Abi.current()</code>), downloads it inside the app with a progress bar, checks the SHA-256 checksum so a damaged or changed file is refused, and opens Android's installer. Because every version is signed with the same key, it installs over the old app and the user stays logged in.</p>
+
+  <h2>4.5 Sequence Diagrams</h2>
+  <h3>4.5.1 Ask to Donate</h3>
   <figure>
   <svg viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
     <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
@@ -782,26 +824,51 @@
   </svg>
   </figure>
   <p class="cap">@@FIG_seq@@ Sequence diagram of the ask-to-donate flow</p>
+  <h3>4.5.2 Push Notification</h3>
+  <figure>
+  <svg viewBox="0 0 600 330" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+    <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g stroke="#333" fill="#f4e6e6"><rect x="10" y="8" width="100" height="28"/><rect x="130" y="8" width="100" height="28"/><rect x="250" y="8" width="90" height="28"/><rect x="360" y="8" width="110" height="28"/><rect x="490" y="8" width="100" height="28"/></g>
+    <g text-anchor="middle" font-weight="bold" font-size="9.5"><text x="60" y="26">Requester app</text><text x="180" y="26">API (Worker)</text><text x="295" y="26">Database</text><text x="415" y="26">Google OAuth / FCM</text><text x="540" y="26">Donor phone</text></g>
+    <g stroke="#888" stroke-dasharray="4 3"><path d="M60,36 V325"/><path d="M180,36 V325"/><path d="M295,36 V325"/><path d="M415,36 V325"/><path d="M540,36 V325"/></g>
+    <g stroke="#333" fill="none" marker-end="url(#a9)">
+      <path d="M540,56 H417"/><path d="M415,72 H542" stroke-dasharray="4 3"/><path d="M540,90 H182"/><path d="M180,106 H293"/>
+      <path d="M60,138 H178"/><path d="M180,154 H293"/><path d="M180,170 H62" stroke-dasharray="4 3"/>
+      <path d="M180,196 H293"/><path d="M180,214 H413"/><path d="M415,230 H182" stroke-dasharray="4 3"/><path d="M180,248 H413"/><path d="M415,266 H538"/>
+    </g>
+    <g>
+      <text x="425" y="52">1. getToken()</text><text x="425" y="68" font-size="9">2. phone token</text>
+      <text x="300" y="86" font-size="9">3. PUT /api/me/push-token</text><text x="186" y="102">4. save token</text>
+      <text x="64" y="134">5. POST /donors/7/ask</text><text x="186" y="150">6. INSERT ask</text><text x="64" y="166">7. 201 (answer at once)</text>
+      <text x="186" y="192">8. tokens of donor</text><text x="186" y="210">9. signed JWT → access token</text><text x="186" y="244">10. messages:send (title, body, data)</text>
+      <text x="420" y="262">11. deliver</text>
+      <text x="430" y="290" font-size="9">12. notification bar: "O+ blood needed"</text><text x="430" y="304" font-size="9">13. tap → Asks screen → Accept</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_seq_push@@ Sequence diagram of a push notification</p>
 
   <h2>4.6 Interface Design</h2>
-  <p>The app uses a bottom navigation bar with tabs for Home, Find, Requests and Profile, plus an Admin tab for staff. The design uses a white and light-grey background with one deep red brand colour, simple cards with thin borders, and pills to show blood group, eligibility, urgency and status. Key screens are shown below.</p>
+  <p>The app uses a bottom navigation bar with tabs for Home, Find, Requests and Profile, plus an Admin tab for staff. A hamburger button (☰) at the top opens a <b>navigation drawer</b> that slides in from the side with the user's name and phone, all main screens, notification settings, help, the update button and log out. The design uses a white and light-grey background with one deep red brand colour, simple cards with thin borders, and pills to show blood group, eligibility, urgency and status. Key screens are shown below.</p>
   <div class="shots">
-    <div><img src="home.png"><br>Home: stock and urgent requests</div>
-    <div><img src="find.png"><br>Find: compatible donors</div>
+    <div><img src="home.png"><br>Home</div>
+    <div><img src="drawer.png"><br>Navigation drawer</div>
+    <div><img src="find.png"><br>Find donors</div>
     <div><img src="request.png"><br>Request details</div>
-    <div><img src="asks.png"><br>Asks: accept or decline</div>
+    <div><img src="asks.png"><br>Asks: accept / decline</div>
   </div>
   <p class="cap" style="margin-top:6pt">@@FIG_ui@@ Main screens of the Android application</p>
   <table>
     <thead><tr><th style="width:26%">Screen (class)</th><th>Purpose</th></tr></thead>
     <tbody>
       <tr><td>AuthScreen</td><td>Log in or create an account.</td></tr>
-      <tr><td>HomeShell</td><td>Bottom navigation that holds the tabs and the update banner.</td></tr>
+      <tr><td>HomeShell</td><td>Top bar with the menu button, bottom navigation with the tabs, and opening screens from tapped notifications.</td></tr>
+      <tr><td>AppDrawer</td><td>Navigation drawer: profile header, menu, notifications, help, update and log out.</td></tr>
       <tr><td>HomeTab</td><td>Dashboard: stock by group, open and critical requests, the user's donor status.</td></tr>
       <tr><td>FindTab</td><td>Search donors by patient group, district and "can donate now"; ask a donor.</td></tr>
       <tr><td>RequestsTab / RequestDetailScreen</td><td>List and filter requests ("all", "for me"); see progress, offers and share; staff issue units.</td></tr>
       <tr><td>AsksScreen</td><td>Incoming asks (accept or decline) and sent asks with their status.</td></tr>
-      <tr><td>ProfileTab</td><td>Donor profile, availability, eligibility, password, delete account.</td></tr>
+      <tr><td>ProfileTab / AppUpdateCard</td><td>Donor profile, availability, eligibility, password, delete account; app update card with the Update button.</td></tr>
       <tr><td>AdminTab</td><td>Staff tools: stock, donations, users (reset password, role), CSV export.</td></tr>
       <tr><td>DonorFormScreen / RequestFormScreen</td><td>Forms with validation for donor profiles and blood requests.</td></tr>
     </tbody>
@@ -809,7 +876,7 @@
   <p class="cap">@@TAB_screens@@ Screens of the mobile application</p>
 
   <h2>4.7 Deployment Design</h2>
-  <p>The entire release is done by one script, <code>deploy/publish.sh</code>. It prepares the database, deploys the API, builds the Android app with the correct server addresses and version number, and publishes the website with the new APK.</p>
+  <p>The entire release is done by one script, <code>deploy/publish.sh</code>. It prepares the database, deploys the API with its secrets (database URL, token secret and the Firebase service account), builds the Android app with the correct server addresses and version number, and publishes the website with the new APK and its SHA-256 checksums.</p>
   <figure>
   <svg viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg" font-size="10">
     <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
@@ -857,6 +924,7 @@
       <tr><td>psql / pg_dump</td><td>Inspecting the database, backups and migration.</td></tr>
       <tr><td>Git and GitHub</td><td>Version control and keeping the source code safe.</td></tr>
       <tr><td>Bash, curl</td><td>Release automation and API testing.</td></tr>
+      <tr><td>Firebase console</td><td>Creating the Firebase project, the Android app config and the service account key for push notifications.</td></tr>
       <tr><td>Web browser</td><td>Neon and Cloudflare dashboards; testing the website.</td></tr>
     </tbody>
   </table>
@@ -868,6 +936,8 @@
     <tbody>
       <tr><td>Mobile app</td><td>Flutter, Dart</td><td>One code base, fast native performance, rich Material widgets; can later target iOS.</td></tr>
       <tr><td>App packages</td><td>http, shared_preferences, url_launcher, share_plus</td><td>API calls; saving the login and cached screens; opening the dialler; sharing to social apps.</td></tr>
+      <tr><td>Notifications</td><td>Firebase Cloud Messaging (HTTP v1); firebase_messaging, flutter_local_notifications</td><td>Free, reliable delivery to the notification bar even when the app is closed; local notifications show messages while the app is open.</td></tr>
+      <tr><td>In-app update</td><td>ota_update, SHA-256 checksum</td><td>Downloads the new APK inside the app and opens Android's installer; the checksum refuses damaged files.</td></tr>
       <tr><td>Backend API</td><td>JavaScript (Node.js-compatible) on Cloudflare Workers</td><td>Serverless with no server to manage, free tier, global network, placement next to the database.</td></tr>
       <tr><td>Database driver</td><td>node-postgres (<code>pg</code>)</td><td>Standard PostgreSQL client with parameterised queries (protects against SQL injection).</td></tr>
       <tr><td>Database</td><td>PostgreSQL 18 on Neon</td><td>Reliable relational database with constraints and transactions; managed, with a free tier.</td></tr>
@@ -880,24 +950,26 @@
   <h3>5.1.3 Project Structure</h3>
 <pre class="tree">bloodbank/
 ├── app/                   Flutter Android app
-│   ├── lib/main.dart      entry, theme, login gate             67 lines
-│   ├── lib/api.dart       Session: API calls, token, cache    250 lines
-│   ├── lib/screens.dart   Home, Find, Requests, Asks, Admin  2,634 lines
+│   ├── lib/main.dart      entry, theme, login gate             69 lines
+│   ├── lib/api.dart       Session: API calls, token, cache    260 lines
+│   ├── lib/push.dart      push notifications (Firebase)       155 lines
+│   ├── lib/update.dart    in-app update, update card          248 lines
+│   ├── lib/screens.dart   screens + navigation drawer       2,942 lines
 │   ├── lib/forms.dart     donor and request forms             814 lines
-│   ├── lib/widgets.dart   cards, pills, stock grid, loader  1,011 lines
+│   ├── lib/widgets.dart   cards, pills, stock grid, loader  1,012 lines
 │   └── pubspec.yaml       app version and packages
 ├── backend/               REST API
-│   ├── core.js            routes, rules, auth, privacy        699 lines
-│   ├── worker.js          Cloudflare Worker entry              27 lines
-│   ├── server.js          local Node.js server                 42 lines
+│   ├── core.js            routes, rules, auth, privacy, push  798 lines
+│   ├── worker.js          Cloudflare Worker entry              28 lines
+│   ├── server.js          local Node.js server                 48 lines
 │   ├── setup-db.js        creates tables + staff account       11 lines
-│   ├── schema.sql         database schema                     110 lines
+│   ├── schema.sql         database schema                     118 lines
 │   └── wrangler.jsonc     Worker configuration
 ├── website/               download site: index.html, img, video, downloads
-├── deploy/publish.sh      one-command release                  50 lines
+├── deploy/publish.sh      one-command release                  59 lines
 ├── legacy-web/            first prototype (single-page web version)
 └── HANDOVER.md            owner's guide</pre>
-  <p class="codecap">@@FIG_tree@@ Source code structure (about 6,100 lines in total)</p>
+  <p class="codecap">@@FIG_tree@@ Source code structure (about 7,000 lines in total)</p>
 
   <h3>5.1.4 Step-by-Step Development</h3>
   <p>The code was written in the following order. Each step was tested before the next one started.</p>
@@ -914,6 +986,7 @@
     <li><b>Website and release script.</b> The download page was built, and <code>publish.sh</code> was written to automate the four-step release.</li>
     <li><b>Increments 2 and 3.</b> Offline cache, update banner, sharing, staff tools and CSV export (v1.1); then the privacy redesign with masked names and the ask-to-donate flow (v1.2).</li>
     <li><b>Increment 4.</b> The database was copied with <code>pg_dump</code> and <code>pg_restore</code> to the owner's Neon account and the Workers were deployed to the owner's Cloudflare account (v1.3). The old addresses keep working and point users to the update.</li>
+    <li><b>Increment 5.</b> At the client's request, push notifications were added: a <i>push_tokens</i> table and two routes on the server, the FCM sender with a signed service-account JWT, and <code>push.dart</code> in the app (Firebase, notification channel, permission, tap handling). The navigation drawer and the in-app updater (<code>update.dart</code>) were added in the same release (v1.4).</li>
   </ol>
 
   <h3>5.1.5 Implementation of Main Modules</h3>
@@ -938,13 +1011,19 @@
   <h4>g) Mobile app: sending a request to the API</h4>
   @@SNIP_dart@@
   <p class="codecap">@@CODE_dart@@ API client in the app (app/lib/api.dart)</p>
-  <h4>h) Mobile app: entry point and login gate</h4>
+  <h4>h) Sending a push notification (server)</h4>
+  @@SNIP_push@@
+  <p class="codecap">@@CODE_push@@ Push notification sender (backend/core.js)</p>
+  <h4>i) Receiving notifications (app)</h4>
+  @@SNIP_pushapp@@
+  <p class="codecap">@@CODE_pushapp@@ Registering the phone for notifications (app/lib/push.dart)</p>
+  <h4>j) Mobile app: entry point and login gate</h4>
   @@SNIP_main@@
   <p class="codecap">@@CODE_main@@ App entry point (app/lib/main.dart)</p>
 
   <h2>5.2 Testing</h2>
   <h3>5.2.1 Unit Testing</h3>
-  <p>The core rule functions in <code>core.js</code> were run directly with test inputs, and the output was compared with the expected result.</p>
+  <p>The core rule functions in <code>core.js</code> were run directly with test inputs, and the output was compared with the expected result. The push sender was tested against a fake Google server that checks the signed token and records the messages.</p>
   <table>
     <thead><tr><th style="width:7%">ID</th><th>Test input</th><th style="width:30%">Expected result</th><th style="width:30%">Actual result</th><th style="width:8%">Status</th></tr></thead>
     <tbody>
@@ -968,6 +1047,10 @@
       <tr><td>U18</td><td>Donor form with phone "98"</td><td>Rejected: phone looks wrong</td><td>Phone number looks wrong…</td><td>Pass</td></tr>
       <tr><td>U19</td><td>Donor form with group "Z+"</td><td>Rejected: invalid group</td><td>Choose a valid blood group</td><td>Pass</td></tr>
       <tr><td>U20</td><td>Hash "secret12", check right and wrong password</td><td>scrypt format; true / false</td><td>scrypt$salt$hash; true / false</td><td>Pass</td></tr>
+      <tr><td>U21</td><td>Push sender: JWT signed with a test RSA key, checked with the public key</td><td>Valid signature, FCM scope</td><td>Valid; scope firebase.messaging</td><td>Pass</td></tr>
+      <tr><td>U22</td><td>Push to a user with two phones (fake FCM server)</td><td>One message per phone, channel blood_alerts</td><td>2 messages, channel blood_alerts</td><td>Pass</td></tr>
+      <tr><td>U23</td><td>FCM answers 404 for one token</td><td>That token is deleted</td><td>Token "dead" deleted</td><td>Pass</td></tr>
+      <tr><td>U24</td><td>No Firebase key configured</td><td>Nothing is sent, request still succeeds</td><td>No call to Google</td><td>Pass</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_unit@@ Unit test cases</p>
@@ -995,7 +1078,7 @@
   <p>Staff login on the deployed system was also verified after the data migration to the owner's accounts, and the row counts of all eight tables matched between the old and new databases.</p>
 
   <h3>5.2.3 Functional (User Acceptance) Testing</h3>
-  <p>The following end-to-end tests are carried out on an Android phone with the released app.</p>
+  <p>The following end-to-end tests are carried out on Android phones with the released app. The navigation drawer was also checked in a browser preview of the app, where it opened from the menu button and each tapped item opened its screen.</p>
   <table>
     <thead><tr><th style="width:7%">ID</th><th>Test scenario</th><th style="width:38%">Expected result</th><th style="width:10%">Result</th></tr></thead>
     <tbody>
@@ -1011,6 +1094,12 @@
       <tr><td>F10</td><td>Turn off internet and open the app</td><td>Last loaded screens are still shown</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F11</td><td>Install an older version</td><td>Update banner shows the new version</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F12</td><td>Delete account</td><td>User is logged out; account and donor profile removed</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F13</td><td>Open the app for the first time after installing v1.4</td><td>Android asks "Allow notifications?"; ☰ → Notifications shows On after Allow</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F14</td><td>Phone A asks the donor on phone B while the app on B is closed</td><td>Notification "O+ blood needed" appears in B's notification bar</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F15</td><td>Tap the notification on phone B</td><td>App opens on the Asks screen with the ask</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F16</td><td>Donor accepts on phone B</td><td>Phone A gets "accepted your ask" notification</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F17</td><td>Tap ☰ and choose each menu item</td><td>Drawer slides in; each item opens the right screen and the drawer closes</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F18</td><td>Profile → App update → Update (when a newer version exists)</td><td>Download progress, then Android's installer; app stays logged in</td><td class="ph">&nbsp;</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_uat@@ Functional test cases</p>
@@ -1023,11 +1112,11 @@
   <p class="chap-no">CHAPTER 6</p>
   <h1>Conclusion and Future Recommendations</h1>
   <h2>6.1 Conclusion</h2>
-  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app.</p>
+  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Donors are notified instantly in the notification bar when someone needs their blood, which shortens the time to reach a donor.</p>
   <p>Building the project gave practical experience of the full software development life cycle, from requirement analysis and database design to mobile development, REST API design, security, serverless deployment and data migration. Placing the API next to the database, caching screens on the phone and automating the release in one script were important for making the system fast and easy to maintain. The privacy redesign in version 1.2 showed the value of the incremental model: user feedback after the first release led to a major improvement that would have been costly to add at the end.</p>
   <h2>6.2 Future Recommendations</h2>
   <ul>
-    <li>Push notifications for new asks, urgent requests near a donor and donation reminders.</li>
+    <li>Notifying all compatible, eligible donors in the same district when an urgent request is posted, and reminders when a donor can donate again.</li>
     <li>Phone number verification with an SMS one-time password during registration.</li>
     <li>An iOS version and a web version from the same Flutter code base.</li>
     <li>Nepali language support.</li>
@@ -1056,6 +1145,7 @@
     <li>node-postgres, "node-postgres documentation." [Online]. Available: https://node-postgres.com</li>
     <li>I. Sommerville, <i>Software Engineering</i>, 10th ed. Pearson, 2016.</li>
     <li>OWASP Foundation, "Password Storage Cheat Sheet." [Online]. Available: https://cheatsheetseries.owasp.org</li>
+    <li>Google, "Firebase Cloud Messaging documentation." [Online]. Available: https://firebase.google.com/docs/cloud-messaging</li>
   </ol>
 </section>
 
@@ -1130,7 +1220,15 @@ flutter run                                   # emulator, uses http://10.0.2.2:8
 flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.workers.dev   # live API</pre>
   <p>On a real phone connected by USB, use the computer's Wi-Fi IP address (for example <code>--dart-define=API_URL=http://192.168.1.10:8080</code>) and start the server with <code>HOST=0.0.0.0 node server.js</code>.</p>
 
-  <h2>A.6 Deploy to Cloudflare and Release</h2>
+  <h2>A.6 Set Up Push Notifications (Firebase)</h2>
+  <ol>
+    <li>Open <b>console.firebase.google.com</b> with the owner's Google account and create a project (Google Analytics can be off).</li>
+    <li>Add an <b>Android app</b> with package name <code>com.bloodbanknepal.bloodbank</code>, download <code>google-services.json</code> and put it in <code>app/android/app/</code>. The Gradle build applies the Google services plugin only when this file exists, so the app still builds without it (just without notifications).</li>
+    <li>In <b>Project settings → Service accounts</b>, click <b>Generate new private key</b>. Save the file as <code>.fcm-service-account.json</code> in the project root. It is secret and ignored by Git.</li>
+    <li>Run the release (A.7). <code>publish.sh</code> uploads the key as the Worker secret <code>FCM_SERVICE_ACCOUNT</code>. For the local server, put the same file in <code>backend/fcm-service-account.json</code>.</li>
+  </ol>
+
+  <h2>A.7 Deploy to Cloudflare and Release</h2>
   <ol>
     <li>Sign up at <b>dash.cloudflare.com</b>. Under <i>Workers &amp; Pages</i>, choose a workers.dev subdomain.</li>
     <li>Create an API token (Profile → API Tokens → Create Token → "Edit Cloudflare Workers") and save it in <code>.cf-token-client</code>, or run <code>npx wrangler login</code>.</li>
@@ -1143,7 +1241,7 @@ flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.worker
       This sets up the database, sets the secrets and deploys the API, builds the 64-bit and 32-bit APKs, writes <code>version.json</code>, and deploys the website. The app's update banner then tells users about the new version.</li>
   </ol>
 
-  <h2>A.7 Troubleshooting</h2>
+  <h2>A.8 Troubleshooting</h2>
   <table>
     <thead><tr><th style="width:35%">Problem</th><th>Solution</th></tr></thead>
     <tbody>
@@ -1151,6 +1249,8 @@ flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.worker
       <tr><td>App shows "Could not reach the server"</td><td>Check the API_URL used in the build, the server is running, and the phone has internet.</td></tr>
       <tr><td>New APK will not install over the old one</td><td>It was signed with a different key. Always use the same <code>bloodbank-release.jks</code>.</td></tr>
       <tr><td>Slow API (3–4 seconds)</td><td>Keep <code>"placement": { "region": "aws:us-east-2" }</code> in <code>backend/wrangler.jsonc</code>, the same region as the database.</td></tr>
+      <tr><td>No notifications arrive</td><td>Check: notifications allowed for the app (☰ → Notifications), <code>google-services.json</code> was present at build time, the Worker has the FCM_SERVICE_ACCOUNT secret, and the phone has Google Play services and internet.</td></tr>
+      <tr><td>"Install unknown apps" message during update</td><td>Allow it for Blood Bank once in Android settings, then tap Update again.</td></tr>
       <tr><td>Build fails for x64</td><td>Build with <code>--target-platform android-arm,android-arm64</code>, as in <code>publish.sh</code>.</td></tr>
     </tbody>
   </table>

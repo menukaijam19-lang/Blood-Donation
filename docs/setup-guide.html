@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blood Bank – Setup Guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1d1d1f; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 2mm; color: #8f1d17; letter-spacing: -0.3px; }
+  .sub { color: #555; margin: 0 0 6mm; }
+  h2 { font-size: 14pt; color: #8f1d17; border-bottom: 1.5px solid #e5c9c6; padding-bottom: 1.5mm; margin: 8mm 0 3mm; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 1.5mm 0; }
+  ol, ul { margin: 1.5mm 0 1.5mm 0; padding-left: 6mm; }
+  li { margin: 0.8mm 0; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9.3pt; background: #f4f1f0; padding: 0.3mm 1.2mm; border-radius: 3px; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9.3pt; background: #f6f4f3; border: 1px solid #e6e1df; border-left: 3px solid #b3261e; border-radius: 4px; padding: 2.5mm 3.5mm; margin: 2mm 0 3mm; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9.8pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 1.8mm 2.5mm; border-bottom: 1px solid #e6e1df; vertical-align: top; }
+  th { background: #f6f4f3; font-weight: 600; }
+  .warn { border: 1px solid #e8c48a; background: #fdf6ea; border-radius: 4px; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  .note { border: 1px solid #d6dde3; background: #f3f6f8; border-radius: 4px; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  .step { break-inside: avoid; }
+  .links td:first-child { width: 32%; font-weight: 600; }
+  .foot { margin-top: 8mm; color: #777; font-size: 9pt; border-top: 1px solid #e6e1df; padding-top: 2mm; }
+</style>
+</head>
+<body>
+
+<h1>Blood Bank: Setup Guide</h1>
+<p class="sub">Where the project and its secret keys are, and how to run and publish it on a Windows PC. Version 1.3.0, December 2026.</p>
+
+<h2>1. Live links</h2>
+<table class="links">
+  <tr><td>Website (download app)</td><td>https://bloodbank-app.bloodbanknepal.workers.dev</td></tr>
+  <tr><td>API (used by the app)</td><td>https://bloodbank-api.bloodbanknepal.workers.dev</td></tr>
+  <tr><td>Source code (GitHub)</td><td>https://github.com/menukaijam19-lang/Blood-Donation</td></tr>
+  <tr><td>Hosting accounts</td><td>Cloudflare and Neon, both on menukaijam19@gmail.com</td></tr>
+</table>
+
+<h2>2. Where the project is on the developer's Mac</h2>
+<p>Folder: <code>/Users/bipinshrestha/Documents/bloodbank</code>. In Finder: your user folder → Documents → bloodbank.</p>
+<p>Handover zip (code plus secret files): <code>/Users/bipinshrestha/Documents/bloodbank-handover-2026-12-21.zip</code></p>
+
+<h2>3. Secret files</h2>
+<p>These files are <b>not on GitHub</b>. They are only in the project folder and the handover zip. Most start with a dot and are hidden: press <b>Cmd + Shift + .</b> in Finder (Mac) or turn on <b>View → Hidden items</b> in File Explorer (Windows).</p>
+<table>
+  <tr><th>File</th><th>What's inside</th><th>Needed for</th></tr>
+  <tr><td><code>bloodbank-release.jks</code></td><td>App signing key (most important)</td><td>Building app updates</td></tr>
+  <tr><td><code>app/android/key.properties</code></td><td>Passwords for the signing key</td><td>Building app updates</td></tr>
+  <tr><td><code>SECRETS.txt</code></td><td>Staff login phone and password, JWT secret</td><td>Staff login, API</td></tr>
+  <tr><td><code>.neon-url</code></td><td>Database connection string</td><td>API, database</td></tr>
+  <tr><td><code>.cf-token-client</code></td><td>Cloudflare deploy token</td><td>Publishing</td></tr>
+  <tr><td><code>backend/.dev.vars</code></td><td>Database URL and JWT secret for local testing</td><td>Running the API locally</td></tr>
+</table>
+<div class="warn"><b>If the signing key is lost,</b> new versions can't install over the old app, and every user would have to uninstall first. Keep at least 2 backups of the handover zip, e.g. Google Drive and a USB drive. Never post these files publicly or put them on GitHub.</div>
+
+<h2>4. Run it on a Windows PC</h2>
+
+<div class="step">
+<h3>Step 1: Install the tools</h3>
+<ol>
+  <li><b>Git for Windows</b>: git-scm.com. It also installs <b>Git Bash</b>, which the release script needs.</li>
+  <li><b>Node.js LTS</b>: nodejs.org.</li>
+  <li><b>Flutter</b>: docs.flutter.dev → Get started → Windows → Android. Use version 3.50.1 or newer.</li>
+  <li><b>Android Studio</b>: developer.android.com/studio. Open it once and let it install the Android SDK.</li>
+  <li>Accept the Android licences. Type <code>y</code> to every question:
+<pre>flutter doctor --android-licenses</pre></li>
+  <li>Check everything is installed. Fix anything shown in red:
+<pre>flutter doctor</pre></li>
+  <li>Restart the PC.</li>
+</ol>
+</div>
+
+<div class="step">
+<h3>Step 2: Get the code</h3>
+<p>Open <b>Git Bash</b> and run:</p>
+<pre>cd ~/Documents
+git clone https://github.com/menukaijam19-lang/Blood-Donation.git bloodbank
+cd bloodbank</pre>
+</div>
+
+<div class="step">
+<h3>Step 3: Copy the secret files</h3>
+<p>From the handover zip, copy these 6 files into the same places in the new <code>bloodbank</code> folder:</p>
+<ul>
+  <li><code>bloodbank-release.jks</code></li>
+  <li><code>SECRETS.txt</code></li>
+  <li><code>.neon-url</code></li>
+  <li><code>.cf-token-client</code></li>
+  <li><code>app/android/key.properties</code></li>
+  <li><code>backend/.dev.vars</code></li>
+</ul>
+</div>
+
+<div class="step">
+<h3>Step 4: Fix the signing key path for Windows</h3>
+<p>Open <code>app/android/key.properties</code> in Notepad. Change the <code>storeFile=</code> line to the Windows path, using forward slashes:</p>
+<pre>storeFile=C:/Users/YOURNAME/Documents/bloodbank/bloodbank-release.jks</pre>
+</div>
+
+<div class="step">
+<h3>Step 5: Install the packages</h3>
+<pre>cd backend
+npm install
+cd ../app
+flutter pub get
+cd ..</pre>
+</div>
+
+<div class="step">
+<h3>Step 6: Run the app</h3>
+<ol>
+  <li>Plug in an Android phone with <b>USB debugging</b> on (Settings → Developer options), or start an emulator from Android Studio.</li>
+  <li>Run:
+<pre>cd app
+flutter run --dart-define=API_URL=https://bloodbank-api.bloodbanknepal.workers.dev</pre></li>
+</ol>
+<p>The app opens on the phone, using the live server and real data.</p>
+</div>
+
+<div class="step">
+<h3>Step 7 (optional): Run the API on the PC</h3>
+<ol>
+  <li>Create the file <code>backend/.env</code> with the same two lines as <code>backend/.dev.vars</code>:
+<pre>DATABASE_URL=...
+JWT_SECRET=...</pre></li>
+  <li>Start the server:
+<pre>cd backend
+npm start</pre></li>
+  <li>The API runs at <code>http://127.0.0.1:8080</code>. To make the app on the emulator use it:
+<pre>flutter run --dart-define=API_URL=http://10.0.2.2:8080</pre></li>
+</ol>
+<div class="warn"><b>Careful:</b> the local API also writes to the <b>live</b> database with real users. Test with your own test account and delete it afterwards. Never clear or reset tables.</div>
+</div>
+
+<div class="step">
+<h3>Step 8: Publish a new version</h3>
+<ol>
+  <li>In <code>app/pubspec.yaml</code>, raise the version, e.g. <code>1.3.0+4</code> → <code>1.3.1+5</code>. The number after <code>+</code> must always go up.</li>
+  <li>In <b>Git Bash</b> (not PowerShell), in the <code>bloodbank</code> folder, run:
+<pre>DATABASE_URL="$(cat .neon-url)" deploy/publish.sh</pre></li>
+  <li>This updates the database tables, deploys the API, builds the APK and updates the website. Users see an update banner in the app.</li>
+  <li>Save the changes to GitHub:
+<pre>git add -A
+git commit -m "Version 1.3.1"
+git push</pre></li>
+</ol>
+</div>
+
+<h2>5. Rules for future changes</h2>
+<ul>
+  <li>The database has real people's data. Never empty or reset tables.</li>
+  <li>Privacy: the public donor list shows only "First L.", blood group, district and whether they can donate. A donor's phone number is shared only after the donor accepts a request. Keep this.</li>
+  <li>Before every <code>git push</code>, check that no secret file is included. <code>git status</code> should not list any of the files in section 3.</li>
+</ul>
+
+<p class="foot">Blood Bank · Setup guide · December 2026</p>
+</body>
+</html>
