@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'push.dart';
+
 /// Server address. Set at build time:
 ///   flutter build apk --dart-define=API_URL=https://your-server
 const String apiUrl = String.fromEnvironment(
@@ -20,7 +22,7 @@ const String siteUrl = String.fromEnvironment(
 );
 const String appVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.3.0',
+  defaultValue: '1.4.0',
 );
 
 /// True if version [a] is newer than [b] ('1.2.0' > '1.1.9').
@@ -86,13 +88,17 @@ class Session extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Json? latest;
+
   /// Newer version on the download website, or null.
   Future<String?> checkUpdate() async {
     try {
       final res = await http
           .get(Uri.parse('$siteUrl/downloads/version.json'))
           .timeout(const Duration(seconds: 10));
-      final v = (jsonDecode(res.body) as Map)['version']?.toString();
+      final info = jsonDecode(res.body) as Map;
+      latest = info.cast<String, dynamic>();
+      final v = info['version']?.toString();
       return v != null && isNewer(v, appVersion) ? v : null;
     } catch (_) {
       return null;
@@ -136,6 +142,7 @@ class Session extends ChangeNotifier {
     }
     ready = true;
     notifyListeners();
+    if (loggedIn) unawaited(Push.I.register());
   }
 
   Future<void> _saveAuth(Json res) async {
@@ -150,6 +157,7 @@ class Session extends ChangeNotifier {
       myGroup = (me['donor'] as Map?)?['blood_group'] as String?;
     } catch (_) {}
     notifyListeners();
+    unawaited(Push.I.register());
   }
 
   Future<void> login(String phone, String password) async => _saveAuth(
@@ -167,6 +175,7 @@ class Session extends ChangeNotifier {
       );
 
   Future<void> logout({bool notify = true}) async {
+    await Push.I.unregister();
     _token = null;
     user = null;
     final p = await SharedPreferences.getInstance();

@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'push.dart';
 import 'screens.dart';
 import 'widgets.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Push.I.init();
   Session.I.init();
   runApp(const BloodBankApp());
 }
