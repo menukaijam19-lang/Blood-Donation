@@ -108,3 +108,11 @@ CREATE TABLE IF NOT EXISTS donor_asks (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS donor_asks_one_pending ON donor_asks (requester_id, donor_id) WHERE status = 'Pending';
 CREATE INDEX IF NOT EXISTS donor_asks_donor_idx ON donor_asks (donor_id, status);
+
+-- Phones that get push notifications (Firebase Cloud Messaging token per installed app)
+CREATE TABLE IF NOT EXISTS push_tokens (
+  token      TEXT PRIMARY KEY,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_tokens_user_idx ON push_tokens (user_id);

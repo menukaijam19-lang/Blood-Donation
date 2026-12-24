@@ -18,3 +18,9 @@ app/.dart_tool/
 **/node_modules/
 **/.wrangler/
 legacy-web/data/
+
+# Firebase service account (push notifications) - secret
+backend/fcm-service-account.json
+*firebase-adminsdk*.json
+.fcm-service-account.json
+docs/report-source/final.html

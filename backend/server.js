@@ -12,6 +12,12 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) { console.error('Set JWT_SECRET (32+ chars) in .env'); process.exit(1); }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
 
+// optional, for push notifications
+function readFcmFile() {
+  const f = path.join(__dirname, 'fcm-service-account.json');
+  return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+}
+
 function loadEnv(file) {
   if (!fs.existsSync(file)) return;
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -33,7 +39,7 @@ const server = http.createServer((r, res) => {
     });
     res.writeHead(out.status, { 'Content-Type': 'application/json; charset=utf-8', ...CORS });
     res.end(out.json === null ? undefined : JSON.stringify(out.json));
-  }));
+  }, { fcm: process.env.FCM_SERVICE_ACCOUNT || readFcmFile() }));
 });
 
 runWith(pool, JWT_SECRET, () => setup(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'),

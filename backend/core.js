@@ -14,7 +14,7 @@ const store = () => als.getStore();
 const db = () => store().pool;
 const q = (text, params) => db().query(text, params).then((r) => r.rows);
 const one = async (text, params) => (await q(text, params))[0];
-const runWith = (pool, jwtSecret, fn) => als.run({ pool, jwtSecret }, fn);
+const runWith = (pool, jwtSecret, fn, extra = {}) => als.run({ pool, jwtSecret, tasks: extra.tasks || null, fcm: extra.fcm || null }, fn);
 
 // ---------- Domain rules ----------
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -205,6 +205,61 @@ async function decorateRequests(rows) {
   }));
 }
 
+
+// ---------- Push notifications (FCM) ----------
+let fcmAuth = { token: null, exp: 0, email: null };
+async function fcmAccessToken(sa) {
+  if (fcmAuth.token && fcmAuth.email === sa.client_email && fcmAuth.exp > Date.now() + 60e3) return fcmAuth.token;
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const unsigned = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+  })}`;
+  const der = Buffer.from(sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''), 'base64');
+  const key = await globalThis.crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = Buffer.from(await globalThis.crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, Buffer.from(unsigned))).toString('base64url');
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${unsigned}.${sig}`,
+  });
+  const j = await res.json();
+  if (!j.access_token) throw new Error(`FCM auth failed: ${j.error || res.status}`);
+  fcmAuth = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: sa.client_email };
+  return fcmAuth.token;
+}
+async function sendPush(userId, { title, body, data }) {
+  const raw = store().fcm;
+  if (!raw || !userId) return;
+  const sa = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  const tokens = (await q('SELECT token FROM push_tokens WHERE user_id=$1', [userId])).map((r) => r.token);
+  if (!tokens.length) return;
+  const access = await fcmAccessToken(sa);
+  const strData = Object.fromEntries(Object.entries(data || {}).map(([k, v]) => [k, String(v)]));
+  for (const token of tokens) {
+    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+      method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: {
+        token, notification: { title, body }, data: strData,
+        android: { priority: 'HIGH', notification: { channel_id: 'blood_alerts', sound: 'default', icon: 'ic_stat_blood', color: '#B3261E' } },
+      } }),
+    });
+    if (res.status === 404 || res.status === 400) {
+      const e = await res.json().catch(() => ({}));
+      const code = JSON.stringify(e);
+      // app uninstalled / token expired
+      if (res.status === 404 || code.includes('UNREGISTERED') || code.includes('registration token')) await q('DELETE FROM push_tokens WHERE token=$1', [token]);
+    } else if (!res.ok) {
+      console.error('FCM send failed', res.status, await res.text().catch(() => ''));
+    }
+  }
+}
+function notify(userId, msg) {
+  const p = sendPush(userId, msg).catch((e) => console.error('push', e.message));
+  const t = store().tasks;
+  if (t) t.push(p);
+}
+
 // ---------- Routes ----------
 const routes = [];
 const route = (method, pattern, handler) => {
@@ -259,6 +314,19 @@ route('GET', '/api/me', async (ctx) => {
       (SELECT COUNT(*)::int FROM donor_asks WHERE requester_id=$1 AND status='Accepted' AND responded_at > now() - interval '7 days') AS sent_accepted`,
   [me.id, donor ? donor.id : 0]);
   return { user: publicUser(me), donor: donor || null, history, asks };
+});
+route('PUT', '/api/me/push-token', async (ctx) => {
+  const me = requireUser(ctx);
+  const token = clean(ctx.body.token);
+  if (!token || token.length > 4096) throw bad('Invalid push token');
+  await q(`INSERT INTO push_tokens (token, user_id, updated_at) VALUES ($1,$2,now())
+           ON CONFLICT (token) DO UPDATE SET user_id=EXCLUDED.user_id, updated_at=now()`, [token, me.id]);
+  return { ok: true };
+});
+route('DELETE', '/api/me/push-token', async (ctx) => {
+  const me = requireUser(ctx);
+  await q('DELETE FROM push_tokens WHERE user_id=$1 AND token=$2', [me.id, clean(ctx.query.token) || '']);
+  return { ok: true };
 });
 route('PUT', '/api/me/donor', async (ctx) => {
   const me = requireUser(ctx);
@@ -354,7 +422,16 @@ route('POST', '/api/donors/:id/ask', async (ctx) => {
     const [{ n }] = await q("SELECT COUNT(*)::int AS n FROM donor_asks WHERE requester_id=$1 AND created_at > now() - interval '1 day'", [me.id]);
     if (n >= ASKS_PER_DAY) throw new HttpError(429, `You can ask up to ${ASKS_PER_DAY} donors a day. Post a request so donors can offer to help.`);
   }
-  return one(`INSERT INTO donor_asks (requester_id, donor_id, request_id, message) VALUES ($1,$2,$3,$4) RETURNING id, status`, [me.id, d.id, requestId, message]);
+  const ask = await one(`INSERT INTO donor_asks (requester_id, donor_id, request_id, message) VALUES ($1,$2,$3,$4) RETURNING id, status`, [me.id, d.id, requestId, message]);
+  const linked = requestId ? await one('SELECT blood_group, hospital, district FROM requests WHERE id=$1', [requestId]) : null;
+  notify(d.user_id, {
+    title: `\u{1FA78} ${linked ? linked.blood_group : d.blood_group} blood needed`,
+    body: linked
+      ? `${maskName(me.full_name)} is asking you to donate at ${linked.hospital}, ${linked.district}. Tap to accept or decline.`
+      : `${maskName(me.full_name)} is asking you to donate: "${message.slice(0, 90)}". Tap to accept or decline.`,
+    data: { type: 'ask', ask_id: ask.id },
+  });
+  return ask;
 });
 const ASK_REQUEST_COLS = `r.id AS r_id, r.patient_name AS r_patient, r.blood_group AS r_group, r.units AS r_units, r.component AS r_component,
   r.hospital AS r_hospital, r.district AS r_district, r.urgency AS r_urgency, r.needed_by AS r_needed_by, r.status AS r_status`;
@@ -398,11 +475,22 @@ route('POST', '/api/asks/:id/accept', async (ctx) => {
       ON CONFLICT (request_id, donor_id) DO NOTHING`, [a.request_id, a.donor_id, 'Accepted your ask']);
   }
   const u = await one('SELECT full_name, phone FROM users WHERE id=$1', [a.requester_id]);
+  const donor = await one('SELECT full_name, blood_group FROM donors WHERE id=$1', [a.donor_id]);
+  notify(a.requester_id, {
+    title: `\u2705 ${maskName(donor.full_name)} (${donor.blood_group}) accepted your ask`,
+    body: 'Open the app to see their phone number and call them.',
+    data: { type: 'ask_sent', ask_id: a.id },
+  });
   return { ok: true, requester: u };
 });
 route('POST', '/api/asks/:id/decline', async (ctx) => {
   const a = await myAsk(ctx);
   await q("UPDATE donor_asks SET status='Declined', responded_at=now() WHERE id=$1", [a.id]);
+  notify(a.requester_id, {
+    title: 'A donor is not available',
+    body: 'Your ask was declined. Please ask other compatible donors.',
+    data: { type: 'ask_sent', ask_id: a.id },
+  });
   return { ok: true };
 });
 route('DELETE', '/api/asks/:id', async (ctx) => {
@@ -573,8 +661,15 @@ route('POST', '/api/requests/:id/respond', async (ctx) => {
   if (!COMPATIBLE[r.blood_group].includes(d.blood_group)) throw new HttpError(422, `Your ${d.blood_group} blood is not safe for a ${r.blood_group} patient`);
   const el = eligibility(d);
   if (!el.eligible) throw new HttpError(422, `You cannot donate yet: ${el.reasons.join(', ')}`);
-  await q(`INSERT INTO request_responses (request_id, donor_id, message) VALUES ($1,$2,$3)
-           ON CONFLICT (request_id, donor_id) DO UPDATE SET message=EXCLUDED.message`, [r.id, d.id, clean(ctx.body.message)]);
+  const first = await one(`INSERT INTO request_responses (request_id, donor_id, message) VALUES ($1,$2,$3)
+           ON CONFLICT (request_id, donor_id) DO UPDATE SET message=EXCLUDED.message RETURNING (xmax = 0) AS inserted`, [r.id, d.id, clean(ctx.body.message)]);
+  if (first.inserted && r.user_id !== me.id) {
+    notify(r.user_id, {
+      title: `\u{1FA78} A ${d.blood_group} donor offered to help`,
+      body: `${maskName(d.full_name)} can donate for ${maskName(r.patient_name)}. Open the request to call them.`,
+      data: { type: 'request', request_id: r.id },
+    });
+  }
   return { ok: true, contact_name: r.contact_name, contact_phone: r.contact_phone };
 });
 route('DELETE', '/api/requests/:id/respond', async (ctx) => {
