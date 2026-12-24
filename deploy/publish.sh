@@ -25,6 +25,12 @@ DATABASE_URL="$DATABASE_URL" ADMIN_PHONE="$ADMIN_PHONE" ADMIN_PASSWORD="$ADMIN_P
 echo "==> 2/4 API on Cloudflare Workers"
 printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL >/dev/null
 printf '%s' "$JWT_SECRET" | npx wrangler secret put JWT_SECRET >/dev/null
+# Push notifications: Firebase service account key (downloaded from the Firebase console)
+if [ -f "$ROOT/.fcm-service-account.json" ]; then
+  npx wrangler secret put FCM_SERVICE_ACCOUNT < "$ROOT/.fcm-service-account.json" >/dev/null && echo "Push notifications: on"
+else
+  echo "Push notifications: off (no .fcm-service-account.json)"
+fi
 API_URL=$(npx wrangler deploy 2>&1 | tee /dev/stderr | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1)
 echo "API: $API_URL"
 for i in $(seq 1 20); do curl -fsS "$API_URL/api/health" && break; sleep 2; done; echo
@@ -41,7 +47,9 @@ mkdir -p "$DL"
 cp "$OUT/app-arm64-v8a-release.apk" "$DL/bloodbank.apk"
 cp "$OUT/app-armeabi-v7a-release.apk" "$DL/bloodbank-armv7.apk"
 SIZE=$(du -m "$DL/bloodbank.apk" | cut -f1)
-printf '{"version":"%s","size":"%s MB","api":"%s"}\n' "$VER" "$SIZE" "$API_URL" > "$DL/version.json"
+SHA64=$(shasum -a 256 "$DL/bloodbank.apk" | cut -d' ' -f1)
+SHA32=$(shasum -a 256 "$DL/bloodbank-armv7.apk" | cut -d' ' -f1)
+printf '{"version":"%s","size":"%s MB","api":"%s","sha256":"%s","sha256_armv7":"%s"}\n' "$VER" "$SIZE" "$API_URL" "$SHA64" "$SHA32" > "$DL/version.json"
 
 echo "==> 4/4 Download website"
 sed -i.bak -E "s#<span id=\"ver\">[^<]*</span>#<span id=\"ver\">$VER</span>#" "$ROOT/website/public/index.html" && rm -f "$ROOT/website/public/index.html.bak"

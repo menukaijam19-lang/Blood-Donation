@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'update.dart';
 
 const brandRed = Color(0xFFB3261E);
 const okGreen = Color(0xFF1F7A4D);
@@ -993,7 +994,7 @@ class _UpdateBannerState extends State<UpdateBanner> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => openSite(context),
+                  onPressed: () => installUpdate(context),
                   child: const Text('Update'),
                 ),
                 IconButton(
