@@ -24,3 +24,6 @@ backend/fcm-service-account.json
 *firebase-adminsdk*.json
 .fcm-service-account.json
 docs/report-source/final.html
+
+# Firebase app config (kept out of the public repo)
+app/android/app/google-services.json
