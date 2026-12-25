@@ -49,7 +49,7 @@ function eligibility(d) {
 const withElig = (d) => d && ({ ...d, ...eligibility(d) });
 
 // ---------- Errors & validation ----------
-class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+class HttpError extends Error { constructor(status, msg, code) { super(msg); this.status = status; this.code = code; } }
 const bad = (msg) => new HttpError(400, msg);
 const PHONE_RE = /^\+?[0-9][0-9\s-]{6,16}$/;
 const clean = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim());
@@ -351,15 +351,25 @@ route('POST', '/api/auth/google', async ({ body }) => {
   // new user: the app asks for phone, name and address, then calls /google/complete
   return { new_user: true, signup_token: signSignup(g), name: g.name, email: g.email };
 });
-route('POST', '/api/auth/google/complete', async ({ body }) => {
+route('POST', '/api/auth/google/complete', async ({ body, ip }) => {
   const g = readSignup(body.signup_token);
   if (!g) throw new HttpError(401, 'Sign-up took too long. Please continue with Google again.');
   need(body, ['full_name', 'phone', 'address']);
   const phone = normPhone(body.phone);
   if (!PHONE_RE.test(phone)) throw bad('Phone number looks wrong. Use digits, e.g. 98XXXXXXXX');
   if (await one('SELECT 1 FROM users WHERE google_sub=$1', [g.sub])) throw new HttpError(409, 'This Google account is already registered. Continue with Google to log in.');
-  if (await one('SELECT 1 FROM users WHERE phone=$1', [phone])) {
-    throw new HttpError(409, 'This phone number already has an account. Log in with your phone and password, then connect Google from your profile.');
+  const old = await one('SELECT * FROM users WHERE phone=$1', [phone]);
+  if (old) {
+    // existing (phone + password) account: its password proves it is theirs, then Google is connected to it
+    if (old.google_sub) throw new HttpError(409, 'This phone number is already connected to another Google account.');
+    if (!body.password) throw new HttpError(409, 'This phone number already has an account. Enter its password to connect your Google account.', 'phone_exists');
+    const key = `${ip}|${phone}`;
+    throttle(key);
+    if (!checkPassword(String(body.password), old.password_hash)) { failed(key); throw new HttpError(401, 'Password is wrong', 'phone_exists'); }
+    attempts.delete(key);
+    const u = await one('UPDATE users SET google_sub=$1, email=coalesce(email,$2), address=coalesce(address,$3) WHERE id=$4 RETURNING *',
+      [g.sub, g.email, clean(body.address), old.id]);
+    return { token: signToken(u), user: publicUser(u) };
   }
   const u = await one('INSERT INTO users (full_name, phone, password_hash, google_sub, email, address) VALUES ($1,$2,NULL,$3,$4,$5) RETURNING *',
     [clean(body.full_name), phone, g.sub, g.email, clean(body.address)]);
@@ -863,7 +873,7 @@ async function handle(req) {
   } catch (e) {
     if (!e.status) console.error(new Date().toISOString(), req.method, url.pathname, e);
     const msg = e.status ? e.message : e.code === '23514' ? 'Some details are not valid' : 'Something went wrong on the server. Try again.';
-    return { status: e.status || (e.code === '23514' ? 400 : 500), json: { error: msg } };
+    return { status: e.status || (e.code === '23514' ? 400 : 500), json: e.status && e.code ? { error: msg, code: e.code } : { error: msg } };
   }
 }
 
