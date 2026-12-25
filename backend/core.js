@@ -95,6 +95,7 @@ function hashPassword(pw) {
   return `scrypt$${salt.toString('hex')}$${crypto.scryptSync(pw, salt, 64).toString('hex')}`;
 }
 function checkPassword(pw, stored) {
+  if (!stored) return false; // google-only account
   const [, salt, hash] = stored.split('$');
   const h = crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 64);
   return crypto.timingSafeEqual(h, Buffer.from(hash, 'hex'));
@@ -113,7 +114,57 @@ function failed(key) {
   a.n++; if (a.n >= 8) { a.until = Date.now() + 10 * 60e3; a.n = 0; }
   attempts.set(key, a);
 }
-const publicUser = (u) => ({ id: u.id, full_name: u.full_name, phone: u.phone, role: u.role });
+const publicUser = (u) => ({ id: u.id, full_name: u.full_name, phone: u.phone, role: u.role,
+  email: u.email || null, address: u.address || null, google: !!u.google_sub, has_password: !!u.password_hash });
+
+// ---------- Google sign-in ----------
+const GOOGLE_CLIENT_ID = '75489241225-uetv2cfrumpneqou282fmfnjd18h1ojh.apps.googleusercontent.com';
+let googleKeys = null; // { keys, until }
+
+async function googleKey(kid) {
+  if (!googleKeys || googleKeys.until < Date.now() || !googleKeys.keys[kid]) {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+    if (!res.ok) throw new HttpError(502, 'Could not reach Google. Try again.');
+    const keys = {};
+    for (const k of (await res.json()).keys) keys[k.kid] = k;
+    googleKeys = { keys, until: Date.now() + 3600e3 };
+  }
+  const jwk = googleKeys.keys[kid];
+  if (!jwk) return null;
+  return crypto.webcrypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+}
+
+async function verifyGoogle(idToken) {
+  const fail = () => new HttpError(401, 'Google sign-in failed. Please try again.');
+  const [h, b, sig] = String(idToken || '').split('.');
+  if (!h || !b || !sig) throw fail();
+  let head, p;
+  try { head = JSON.parse(Buffer.from(h, 'base64url')); p = JSON.parse(Buffer.from(b, 'base64url')); } catch { throw fail(); }
+  if (head.alg !== 'RS256') throw fail();
+  const key = await googleKey(head.kid);
+  const ok = key && await crypto.webcrypto.subtle.verify('RSASSA-PKCS1-v1_5', key, Buffer.from(sig, 'base64url'), Buffer.from(`${h}.${b}`));
+  if (!ok) throw fail();
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(p.iss)) throw fail();
+  if (p.aud !== GOOGLE_CLIENT_ID || p.exp < Date.now() / 1000) throw fail();
+  if (!p.email_verified) throw new HttpError(401, 'Your Google email is not verified');
+  return { sub: String(p.sub), email: String(p.email).toLowerCase(), name: p.name || '' };
+}
+
+// short-lived token for finishing sign-up; signed with a different key so it can't be used to log in
+const signupKey = () => crypto.createHmac('sha256', store().jwtSecret).update('google-signup').digest();
+function signSignup(g) {
+  const body = b64u(JSON.stringify({ ...g, exp: Math.floor(Date.now() / 1000) + 30 * 60 }));
+  return `${body}.${crypto.createHmac('sha256', signupKey()).update(body).digest('base64url')}`;
+}
+function readSignup(tok) {
+  const [body, s] = String(tok || '').split('.');
+  if (!body || !s) return null;
+  const expect = crypto.createHmac('sha256', signupKey()).update(body).digest();
+  const got = Buffer.from(s, 'base64url');
+  if (got.length !== expect.length || !crypto.timingSafeEqual(got, expect)) return null;
+  const p = JSON.parse(Buffer.from(body, 'base64url').toString());
+  return p.exp > Date.now() / 1000 ? p : null;
+}
 const requireUser = (ctx) => { if (!ctx.user) throw new HttpError(401, 'Please log in'); return ctx.user; };
 const requireAdmin = (ctx) => { requireUser(ctx); if (ctx.user.role !== 'admin') throw new HttpError(403, 'Only blood bank staff can do this'); };
 
@@ -293,12 +344,50 @@ route('POST', '/api/auth/login', async ({ body, ip }) => {
   attempts.delete(key);
   return { token: signToken(u), user: publicUser(u) };
 });
+route('POST', '/api/auth/google', async ({ body }) => {
+  const g = await verifyGoogle(body.id_token);
+  const u = await one('SELECT * FROM users WHERE google_sub=$1', [g.sub]);
+  if (u) return { token: signToken(u), user: publicUser(u) };
+  // new user: the app asks for phone, name and address, then calls /google/complete
+  return { new_user: true, signup_token: signSignup(g), name: g.name, email: g.email };
+});
+route('POST', '/api/auth/google/complete', async ({ body }) => {
+  const g = readSignup(body.signup_token);
+  if (!g) throw new HttpError(401, 'Sign-up took too long. Please continue with Google again.');
+  need(body, ['full_name', 'phone', 'address']);
+  const phone = normPhone(body.phone);
+  if (!PHONE_RE.test(phone)) throw bad('Phone number looks wrong. Use digits, e.g. 98XXXXXXXX');
+  if (await one('SELECT 1 FROM users WHERE google_sub=$1', [g.sub])) throw new HttpError(409, 'This Google account is already registered. Continue with Google to log in.');
+  if (await one('SELECT 1 FROM users WHERE phone=$1', [phone])) {
+    throw new HttpError(409, 'This phone number already has an account. Log in with your phone and password, then connect Google from your profile.');
+  }
+  const u = await one('INSERT INTO users (full_name, phone, password_hash, google_sub, email, address) VALUES ($1,$2,NULL,$3,$4,$5) RETURNING *',
+    [clean(body.full_name), phone, g.sub, g.email, clean(body.address)]);
+  await q('UPDATE donors SET user_id=$1 WHERE phone=$2 AND user_id IS NULL', [u.id, phone]);
+  return { token: signToken(u), user: publicUser(u) };
+});
+route('POST', '/api/me/google', async (ctx) => {
+  const me = requireUser(ctx);
+  const g = await verifyGoogle(ctx.body.id_token);
+  const other = await one('SELECT id FROM users WHERE google_sub=$1', [g.sub]);
+  if (other && other.id !== me.id) throw new HttpError(409, 'This Google account is already used by another account');
+  const u = await one('UPDATE users SET google_sub=$1, email=coalesce(email,$2) WHERE id=$3 RETURNING *', [g.sub, g.email, me.id]);
+  return { user: publicUser(u) };
+});
+route('DELETE', '/api/me/google', async (ctx) => {
+  const me = requireUser(ctx);
+  const u = await one('SELECT password_hash FROM users WHERE id=$1', [me.id]);
+  if (!u.password_hash) throw new HttpError(422, 'Set a password first, otherwise you could not log in');
+  const out = await one('UPDATE users SET google_sub=NULL WHERE id=$1 RETURNING *', [me.id]);
+  return { user: publicUser(out) };
+});
 route('POST', '/api/auth/password', async (ctx) => {
   const me = requireUser(ctx);
-  need(ctx.body, ['current_password', 'new_password']);
+  need(ctx.body, ['new_password']);
   if (String(ctx.body.new_password).length < 6) throw bad('New password must be at least 6 characters');
   const u = await one('SELECT * FROM users WHERE id=$1', [me.id]);
-  if (!checkPassword(String(ctx.body.current_password), u.password_hash)) throw bad('Current password is wrong');
+  // google-only accounts can set a first password without the old one
+  if (u.password_hash && !checkPassword(String(ctx.body.current_password || ''), u.password_hash)) throw bad('Current password is wrong');
   await q('UPDATE users SET password_hash=$1 WHERE id=$2', [hashPassword(String(ctx.body.new_password)), me.id]);
   return { ok: true };
 });
@@ -767,7 +856,7 @@ async function handle(req) {
     const auth = req.authorization || '';
     if (auth.startsWith('Bearer ')) {
       const p = verifyToken(auth.slice(7));
-      if (p) user = await one('SELECT id, full_name, phone, role FROM users WHERE id=$1', [p.sub]);
+      if (p) user = await one('SELECT id, full_name, phone, role, email, address, google_sub, password_hash FROM users WHERE id=$1', [p.sub]);
     }
     const out = await match.handler({ params, body, query: Object.fromEntries(url.searchParams), user, ip: req.ip });
     return { status: req.method === 'POST' ? 201 : 200, json: out };
