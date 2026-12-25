@@ -22,7 +22,7 @@ const String siteUrl = String.fromEnvironment(
 );
 const String appVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.5.0',
+  defaultValue: '1.6.0',
 );
 
 /// True if version [a] is newer than [b] ('1.2.0' > '1.1.9').
@@ -40,9 +40,10 @@ bool isNewer(String a, String b) {
 typedef Json = Map<String, dynamic>;
 
 class ApiException implements Exception {
-  ApiException(this.message, [this.status = 0]);
+  ApiException(this.message, [this.status = 0, this.code]);
   final String message;
   final int status;
+  final String? code;
   @override
   String toString() => message;
 }
@@ -160,10 +161,6 @@ class Session extends ChangeNotifier {
     unawaited(Push.I.register());
   }
 
-  Future<void> login(String phone, String password) async => _saveAuth(
-    await post('/api/auth/login', {'phone': phone, 'password': password})
-        as Json,
-  );
 
   /// Logs in with a Google ID token. Returns the sign-up info for a new user
   /// (who must complete their profile), or null when already logged in.
@@ -178,13 +175,15 @@ class Session extends ChangeNotifier {
     String signupToken,
     String name,
     String phone,
-    String address,
-  ) async => _saveAuth(
+    String address, {
+    String? password,
+  }) async => _saveAuth(
     await post('/api/auth/google/complete', {
       'signup_token': signupToken,
       'full_name': name,
       'phone': phone,
       'address': address,
+      'password': ?password,
     }) as Json,
   );
 
@@ -195,14 +194,6 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> register(String name, String phone, String password) async =>
-      _saveAuth(
-        await post('/api/auth/register', {
-          'full_name': name,
-          'phone': phone,
-          'password': password,
-        }) as Json,
-      );
 
   Future<void> logout({bool notify = true}) async {
     await Push.I.unregister();
@@ -282,6 +273,7 @@ class Session extends ChangeNotifier {
             ? data['error'] as String
             : 'Something went wrong (${res.statusCode})',
         res.statusCode,
+        data is Map ? data['code'] as String? : null,
       );
     }
     return data;

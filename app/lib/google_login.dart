@@ -86,8 +86,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   late final name = TextEditingController(text: widget.signup['name'] ?? '');
   final phone = TextEditingController(),
       district = TextEditingController(),
-      tole = TextEditingController();
-  bool busy = false;
+      tole = TextEditingController(),
+      password = TextEditingController();
+  bool busy = false, existing = false;
   String? error;
 
   Future<void> save() async {
@@ -104,8 +105,16 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         name.text.trim(),
         phone.text.trim(),
         address,
+        password: existing ? password.text : null,
       );
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          if (e.code == 'phone_exists') existing = true;
+          error = e.message;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -150,7 +159,27 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       decoration: field('Phone number *', hint: '98XXXXXXXX'),
                       keyboardType: TextInputType.phone,
                       validator: phoneCheck,
+                      onChanged: (_) {
+                        if (existing) setState(() => existing = false);
+                      },
                     ),
+                    if (existing) ...[
+                      gap,
+                      TextFormField(
+                        controller: password,
+                        obscureText: true,
+                        decoration: field('Password of your old account *'),
+                        validator: requiredField,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Forgot it? Ask the blood bank staff for a temporary password.',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                     gap,
                     Autocomplete<String>(
                       optionsBuilder: (v) =>

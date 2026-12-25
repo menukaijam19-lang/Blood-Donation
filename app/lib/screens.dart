@@ -18,11 +18,7 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  final _form = GlobalKey<FormState>();
-  final name = TextEditingController(),
-      phone = TextEditingController(),
-      pass = TextEditingController();
-  bool signup = false, busy = false, hide = true;
+  bool busy = false;
   String? error;
 
   Future<void> google() async {
@@ -39,27 +35,6 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> submit() async {
-    setState(() => error = null);
-    if (!_form.currentState!.validate()) return;
-    setState(() => busy = true);
-    try {
-      if (signup) {
-        await Session.I.register(
-          name.text.trim(),
-          phone.text.trim(),
-          pass.text,
-        );
-      } else {
-        await Session.I.login(phone.text.trim(), pass.text);
-      }
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -69,140 +44,49 @@ class _AuthScreenState extends State<AuthScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(Icons.water_drop, color: brandRed, size: 56),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Blood Bank',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Give blood. Find blood fast.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade700),
-                    ),
-                    const SizedBox(height: 28),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('Log in')),
-                        ButtonSegment(
-                          value: true,
-                          label: Text('Create account'),
-                        ),
-                      ],
-                      selected: {signup},
-                      onSelectionChanged: (s) => setState(() {
-                        signup = s.first;
-                        error = null;
-                      }),
-                    ),
-                    const SizedBox(height: 20),
-                    if (signup) ...[
-                      TextFormField(
-                        controller: name,
-                        decoration: field('Full name'),
-                        textCapitalization: TextCapitalization.words,
-                        validator: requiredField,
-                        autofillHints: const [AutofillHints.name],
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    TextFormField(
-                      controller: phone,
-                      decoration: field('Phone number', hint: '98XXXXXXXX'),
-                      keyboardType: TextInputType.phone,
-                      validator: phoneCheck,
-                      autofillHints: const [AutofillHints.telephoneNumber],
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: pass,
-                      obscureText: hide,
-                      decoration: field(
-                        'Password',
-                        suffix: IconButton(
-                          tooltip: hide ? 'Show password' : 'Hide password',
-                          icon: Icon(
-                            hide
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.water_drop, color: brandRed, size: 64),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Blood Bank',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Give blood. Find blood fast.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey.shade700),
+                  ),
+                  const SizedBox(height: 40),
+                  busy
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(12),
+                            child: CircularProgressIndicator(),
                           ),
-                          onPressed: () => setState(() => hide = !hide),
-                        ),
-                      ),
-                      validator: (v) => (v == null || v.length < 6)
-                          ? 'At least 6 characters'
-                          : null,
-                      onFieldSubmitted: (_) => submit(),
-                    ),
-                    if (error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          error!,
-                          style: const TextStyle(color: brandRed),
-                        ),
-                      ),
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: busy ? null : submit,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                      ),
-                      child: busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(signup ? 'Create account' : 'Log in'),
-                    ),
+                        )
+                      : GoogleButton(onPressed: google),
+                  if (error != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Row(
-                        children: [
-                          const Expanded(child: Divider()),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'or',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ),
-                          const Expanded(child: Divider()),
-                        ],
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: brandRed),
                       ),
                     ),
-                    GoogleButton(onPressed: busy ? null : google),
-                    if (!signup)
-                      TextButton(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (c) => AlertDialog(
-                            title: const Text('Forgot your password?'),
-                            content: const Text(
-                              'Call or visit the blood bank and give the staff your phone number. '
-                              'They will give you a temporary password.\n\nLog in with it, then set a new one in Profile → Change password.',
-                            ),
-                            actions: [
-                              FilledButton(
-                                onPressed: () => Navigator.pop(c),
-                                child: const Text('Got it'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        child: const Text('Forgot password?'),
-                      ),
-                  ],
-                ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'New here? Continue with Google and add your phone number. '
+                    'Already have an account? Use the same phone number and your old password once.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  ),
+                ],
               ),
             ),
           ),
@@ -2074,18 +1958,6 @@ class ProfileTab extends StatelessWidget {
                     ),
               ],
               const Divider(height: 32),
-              ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: Text(
-                  Session.I.user?['has_password'] == false
-                      ? 'Set a password'
-                      : 'Change password',
-                ),
-                subtitle: Session.I.user?['has_password'] == false
-                    ? const Text('So you can also log in with your phone')
-                    : null,
-                onTap: () => _changePassword(context),
-              ),
               _GoogleTile(onChanged: reload),
               ListTile(
                 leading: const Icon(Icons.forum_outlined),
@@ -2187,60 +2059,6 @@ class ProfileTab extends StatelessWidget {
     ),
   );
 
-
-  Future<void> _changePassword(BuildContext context) async {
-    final cur = TextEditingController(), next = TextEditingController();
-    final first = Session.I.user?['has_password'] == false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(first ? 'Set a password' : 'Change password'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!first) ...[
-              TextField(
-                controller: cur,
-                obscureText: true,
-                decoration: field('Current password'),
-              ),
-              const SizedBox(height: 12),
-            ],
-            TextField(
-              controller: next,
-              obscureText: true,
-              decoration: field('New password', hint: 'At least 6 characters'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(first ? 'Save password' : 'Change password'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await Session.I.post('/api/auth/password', {
-        'current_password': cur.text,
-        'new_password': next.text,
-      });
-      if (first) {
-        await Session.I.setUser({...?Session.I.user, 'has_password': true});
-      }
-      if (context.mounted) {
-        showMsg(context, first ? 'Password saved' : 'Password changed');
-      }
-    } catch (e) {
-      if (context.mounted) showMsg(context, e, error: true);
-    }
-  }
 }
 
 class _GoogleTile extends StatelessWidget {
@@ -2255,24 +2073,6 @@ class _GoogleTile extends StatelessWidget {
       await Session.I.setUser((res as Json)['user'] as Json);
       onChanged();
       if (context.mounted) showMsg(context, 'Google account connected');
-    } catch (e) {
-      if (context.mounted) showMsg(context, e, error: true);
-    }
-  }
-
-  Future<void> _disconnect(BuildContext context) async {
-    if (!await confirmDialog(
-      context,
-      title: 'Disconnect Google?',
-      body: 'You will log in with your phone number and password only.',
-      action: 'Disconnect',
-    )) {
-      return;
-    }
-    try {
-      final res = await Session.I.delete('/api/me/google');
-      await Session.I.setUser((res as Json)['user'] as Json);
-      onChanged();
     } catch (e) {
       if (context.mounted) showMsg(context, e, error: true);
     }
@@ -2297,12 +2097,6 @@ class _GoogleTile extends StatelessWidget {
             ? (u['email'] as String? ?? 'Log in with Google')
             : 'Log in with your Google account next time',
       ),
-      trailing: on && u['has_password'] == true
-          ? TextButton(
-              onPressed: () => _disconnect(context),
-              child: const Text('Disconnect'),
-            )
-          : null,
       onTap: on ? null : () => _connect(context),
     );
   }
@@ -2840,7 +2634,7 @@ class _AdminTabState extends State<AdminTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Give this to ${u['full_name']}. They should change it in Profile → Change password.',
+                  'Give this to ${u['full_name']}. They tap Continue with Google, enter their phone number and this password once to connect Google.',
                 ),
                 const SizedBox(height: 16),
                 Center(
@@ -2860,7 +2654,7 @@ class _AdminTabState extends State<AdminTab> {
                 onPressed: () => smsPhone(
                   c,
                   u['phone'],
-                  'Your Blood Bank app temporary password is $pw . Log in and change it in Profile.',
+                  'Your Blood Bank temporary password is $pw . In the app tap Continue with Google, enter your phone number and this password to connect your account.',
                 ),
                 child: const Text('Send by SMS'),
               ),
