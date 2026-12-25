@@ -23,7 +23,7 @@ def snip(rel, start, count=None, end=None):
 S = {
     "rules": snip("backend/core.js", "const GROUPS =", 7),
     "elig": snip("backend/core.js", "function eligibility(d)", 13),
-    "auth": snip("backend/core.js", "function signToken(user)", None, "function checkPassword") + "",
+    "auth": "",
     "mask": snip("backend/core.js", "const maskName", 4),
     "issue": snip("backend/core.js", "route('POST', '/api/requests/:id/issue'", None, "});"),
     "worker": snip("backend/worker.js", "// Blood Bank API", 27),
@@ -34,11 +34,11 @@ S = {
     "pushapp": snip("app/lib/push.dart", "  Future<bool> register()", None, "  }"),
     "schema": "<pre>" + html.escape((PROJ / "backend/schema.sql").read_text().rstrip()) + "</pre>",
 }
-# auth: include the closing lines of checkPassword
+# auth: token signing up to publicUser (includes the staff-by-email check)
 L = lines("backend/core.js")
 i = next(k for k, l in enumerate(L) if l.startswith("function signToken(user)"))
-j = next(k for k, l in enumerate(L) if l.startswith("function checkPassword"))
-S["auth"] = "<pre>" + html.escape("\n".join(L[i:j + 5])) + "</pre>"
+j = next(k for k, l in enumerate(L) if l.startswith("const publicUser"))
+S["auth"] = "<pre>" + html.escape("\n".join(L[i:j]).rstrip()) + "</pre>"
 # main.dart: main() + the login gate at the end of build()
 M = lines("app/lib/main.dart")
 a = next(k for k, l in enumerate(M) if l.startswith("Future<void> main()"))
@@ -51,7 +51,7 @@ for k, v in S.items():
 DESC = {
  "users": ("Accounts of everyone who logs in", {
    "id": "Unique account number", "full_name": "User's full name", "phone": "Login phone number (one account per phone)",
-   "password_hash": "scrypt hash with salt; the password itself is never stored; empty for Google-only accounts",
+   "password_hash": "Not used since v1.6 (Google login only); always empty",
    "google_sub": "Google account ID for Google sign-in (one account per Google ID)", "email": "E-mail from Google",
    "address": "District and area given when completing a Google sign-up", "role": "'user' or 'admin' (staff)", "created_at": "When the account was created"}),
  "donors": ("Donor profiles", {
@@ -115,13 +115,11 @@ API = [
  ("Auth & account", [
   ("GET", "/api/health", "Public", "Check API and database"),
   ("GET", "/api/meta", "Public", "Blood groups, compatibility, rules"),
-  ("POST", "/api/auth/register", "Public", "Create account, returns token"),
-  ("POST", "/api/auth/login", "Public", "Log in, returns token"),
+  ("POST", "/api/auth/register", "Public", "Removed (v1.6): tells old app versions to update"),
+  ("POST", "/api/auth/login", "Public", "Removed (v1.6): tells old app versions to update"),
   ("POST", "/api/auth/google", "Public", "Google sign-in: log in, or start sign-up"),
   ("POST", "/api/auth/google/complete", "Public*", "Finish Google sign-up (name, phone, address)"),
-  ("POST", "/api/auth/password", "User", "Change or set password"),
   ("POST", "/api/me/google", "User", "Connect a Google account"),
-  ("DELETE", "/api/me/google", "User", "Disconnect Google"),
   ("GET", "/api/me", "User", "Own account and donor profile"),
   ("PUT", "/api/me/donor", "User", "Create or update own donor profile"),
   ("PATCH", "/api/me/donor/availability", "User", "Turn availability on or off"),
@@ -155,7 +153,6 @@ API = [
   ("POST", "/api/stock", "Staff", "Add a stock lot"),
   ("DELETE", "/api/stock/:id", "Staff", "Discard a lot"),
   ("GET", "/api/users?phone=", "Staff", "Find an account by phone"),
-  ("POST", "/api/users/:id/reset-password", "Staff", "Give a temporary password"),
   ("PATCH", "/api/users/:id/role", "Staff", "Make or remove staff")]),
 ]
 rows = []
