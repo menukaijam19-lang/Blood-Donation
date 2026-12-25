@@ -124,9 +124,9 @@
   <span class="mk">@@KEY_abs@@</span>
   <h1>Abstract</h1>
   <p>When a patient needs blood, families in Nepal still depend mostly on phone calls, personal contacts and social media posts. These methods are slow, often reach donors whose blood group is not compatible or who donated too recently, and publish donors' phone numbers to everyone. Blood bank stock is usually not visible to the public.</p>
-  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. The app also has a side navigation drawer and can download and install its own updates.</p>
-  <p>The system was developed using an incremental model in five releases (v1.0 to v1.4). Twelve API test cases on the live system and twenty-four unit test cases of the core rules and the notification sender passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
-  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, push notification, Firebase Cloud Messaging, donor privacy</span></p>
+  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. Users can log in with a phone number and password or with their <b>Google account</b>; a new Google user completes a short profile (name, phone and address) before using the app. The app also has a side navigation drawer and can download and install its own updates.</p>
+  <p>The system was developed using an incremental model in six releases (v1.0 to v1.5). Twelve API test cases on the live system and thirty-five unit test cases of the core rules, the notification sender and Google sign-in passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
+  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, push notification, Firebase Cloud Messaging, Google sign-in, donor privacy</span></p>
 </section>
 
 <section class="front">
@@ -202,6 +202,7 @@
     <li>To protect donor privacy by showing only limited public details and sharing phone numbers only after a donor accepts a request.</li>
     <li>To provide blood bank staff with tools to record donations, manage stock with expiry dates, issue units safely and manage users.</li>
     <li>To notify donors instantly through push notifications in the phone's notification bar when someone asks them for blood.</li>
+    <li>To make joining easier by allowing sign-in with a Google account.</li>
   </ol>
 
   <h2>1.4 Scope and Limitations</h2>
@@ -212,6 +213,7 @@
     <li>Donor registration, eligibility checking, compatible donor search, blood requests, ask-to-donate with consent, stock management, donation records, user management and CSV export.</li>
     <li>Push notifications in the notification bar when a donor is asked, when a donor answers, and when a donor offers to help on a request.</li>
     <li>A side navigation drawer (hamburger menu) and an in-app update that downloads and installs new versions.</li>
+    <li>Sign-in with Google: new Google users fill in name, phone and address once; existing users can connect Google from their profile.</li>
     <li>Works on Android 5.0 and newer; recently viewed screens are cached so the app opens instantly and works on weak connections.</li>
     <li>A public website for downloading the app, with a demo video, installation guide and donor information.</li>
   </ul>
@@ -226,7 +228,7 @@
   </ul>
 
   <h2>1.5 Development Methodology</h2>
-  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy and push notifications, came from the client after the first releases.</p>
+  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy, push notifications and Google sign-in, came from the client after the first releases.</p>
   <figure>
   <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
     <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
@@ -246,8 +248,8 @@
       <text x="421" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
       <text x="375" y="98">Move to owner's</text><text x="375" y="113">cloud accounts</text><text x="375" y="128">Data migration</text><text x="375" y="143">Old-app redirect</text><text x="375" y="158">Handover guide</text>
       <rect x="489" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c" stroke-width="1.6"/>
-      <text x="542" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 5 (v1.4)</text>
-      <text x="496" y="98">Push notifications</text><text x="496" y="113">(Firebase)</text><text x="496" y="128">Navigation drawer</text><text x="496" y="143">In-app update</text><text x="496" y="158">with SHA-256 check</text>
+      <text x="542" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 5 (v1.4–1.5)</text>
+      <text x="496" y="98">Push notifications</text><text x="496" y="113">(Firebase)</text><text x="496" y="128">Navigation drawer</text><text x="496" y="143">In-app update</text><text x="496" y="158">with SHA-256 check</text><text x="496" y="173" font-weight="bold">v1.5: Google sign-in</text>
     </g>
     <path d="M111,125 L124,125" stroke="#333" marker-end="url(#a1)"/><path d="M232,125 L245,125" stroke="#333" marker-end="url(#a1)"/><path d="M353,125 L366,125" stroke="#333" marker-end="url(#a1)"/><path d="M474,125 L487,125" stroke="#333" marker-end="url(#a1)"/>
   </svg>
@@ -289,6 +291,7 @@
     <li><b>Serverless computing:</b> code runs on a provider's infrastructure only when a request arrives, so there is no server to maintain. Cloudflare Workers run JavaScript at data centres around the world [4].</li>
     <li><b>Relational database:</b> PostgreSQL is an open-source relational database with strong support for constraints, transactions and SQL [5]. Neon provides PostgreSQL as a managed serverless service [6].</li>
     <li><b>Push notifications:</b> Firebase Cloud Messaging (FCM) is Google's free service that delivers messages to Android phones. Each installed app gets a registration token; the server sends a message to that token through the FCM HTTP v1 API, and Android shows it in the notification bar even when the app is closed [13].</li>
+    <li><b>Google sign-in (OpenID Connect):</b> the user picks a Google account on the phone and Google gives the app a signed <i>ID token</i> that contains the account's unique ID and e-mail. The server checks the token's RS256 signature with Google's public keys, its audience (this app's client ID) and its expiry, so it knows the person really owns that Google account without handling any Google password [14].</li>
     <li><b>Token-based authentication:</b> a JSON Web Token (JWT) is a signed token that proves who the user is on each request without server-side sessions [7]. Passwords are stored as salted <i>scrypt</i> hashes [8], a slow hash designed to resist brute-force attacks.</li>
   </ul>
 
@@ -343,6 +346,8 @@
       <tr><td>FR-14</td><td>Show when a newer version is available, and download and install it from inside the app.</td><td>All</td></tr>
       <tr><td>FR-15</td><td>Send a push notification to the notification bar when a donor is asked to donate, when the donor accepts or declines, and when a donor offers to help on a request; tapping it opens the related screen.</td><td>Donor, User</td></tr>
       <tr><td>FR-16</td><td>Provide a side navigation drawer (hamburger menu) with all main screens, settings and help.</td><td>All</td></tr>
+      <tr><td>FR-17</td><td>Allow login with a Google account. If the Google account is new, ask for full name, phone number and address (district and area) before creating the account; if it is known, log in directly.</td><td>Guest</td></tr>
+      <tr><td>FR-18</td><td>Allow a logged-in user to connect or disconnect a Google account, and a Google-only user to set a password.</td><td>User</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_fr@@ Functional requirements</p>
@@ -359,7 +364,7 @@
       <ellipse cx="392" cy="270" rx="80" ry="15"/><ellipse cx="392" cy="310" rx="80" ry="15"/><ellipse cx="392" cy="350" rx="80" ry="15"/><ellipse cx="392" cy="390" rx="80" ry="15"/><ellipse cx="392" cy="430" rx="80" ry="15"/>
     </g>
     <g font-size="10" text-anchor="middle">
-      <text x="208" y="64">Register account</text><text x="208" y="104">Log in</text><text x="208" y="154">Find compatible donors</text>
+      <text x="208" y="64">Register account</text><text x="208" y="104">Log in (phone or Google)</text><text x="208" y="154">Find compatible donors</text>
       <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile / password</text>
       <text x="392" y="64">Create donor profile</text><text x="392" y="104">Set availability</text><text x="392" y="144">Accept / decline ask</text><text x="392" y="184">Offer help on request</text><text x="392" y="224">Receive push notification</text>
       <text x="392" y="274">Record donation</text><text x="392" y="314">Manage stock / issue units</text><text x="392" y="354">Manage users</text><text x="392" y="394">Export donor list (CSV)</text><text x="392" y="434">View dashboard</text>
@@ -478,7 +483,7 @@
     <g>
       <rect x="15" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="15" y="40" width="150" height="18" fill="#8a1c1c"/>
       <text x="90" y="53" text-anchor="middle" fill="#fff" font-weight="bold">users</text>
-      <text x="20" y="72"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="86">full_name</text><text x="20" y="100">phone (unique)</text><text x="20" y="114">password_hash</text><text x="20" y="128">role (user / admin)</text><text x="20" y="142">created_at</text>
+      <text x="20" y="70"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="82">full_name</text><text x="20" y="94">phone (unique)</text><text x="20" y="106">password_hash (optional)</text><text x="20" y="118">google_sub (unique)</text><text x="20" y="130">email, address</text><text x="20" y="142">role, created_at</text>
     </g>
     <g>
       <rect x="225" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="225" y="40" width="150" height="18" fill="#8a1c1c"/>
@@ -639,7 +644,7 @@
     <text x="85" y="182" text-anchor="middle">Users, donors, staff</text><text x="85" y="196" text-anchor="middle">Dart · cached screens</text><text x="85" y="210" text-anchor="middle">token in device storage</text>
     <rect x="215" y="30" width="170" height="190" rx="6" fill="#fff" stroke="#8a1c1c" stroke-width="1.5"/>
     <text x="300" y="50" text-anchor="middle" font-weight="bold">Worker: bloodbank-api</text>
-    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (37 REST routes)</text>
+    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (41 REST routes)</text>
     <rect x="230" y="92" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="108" text-anchor="middle">Auth: JWT + scrypt, roles</text>
     <rect x="230" y="124" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="140" text-anchor="middle">Rules: compatibility, eligibility</text>
     <rect x="230" y="156" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="172" text-anchor="middle">Privacy masking, validation</text>
@@ -671,7 +676,7 @@
   <p class="cap">@@FIG_arch@@ System architecture</p>
 
   <h2>4.2 Database Design</h2>
-  <p>The database is designed in third normal form (3NF): every table has a single-column surrogate primary key, every non-key column depends only on that key, and relationships are stored as foreign keys. The <i>donors</i> table keeps its own name and phone (rather than only referencing <i>users</i>) on purpose, because staff can register donors who do not have the app; when such a person later registers with the same phone number, the donor record is linked to the new account automatically. Domain rules are enforced in the database with <code>CHECK</code> constraints (valid blood groups, units between 1 and 20, valid statuses), <code>UNIQUE</code> constraints (one account per phone, one donor profile per user, one response per donor per request, one row per phone token) and a partial unique index that allows only one pending ask from a user to the same donor.</p>
+  <p>The database is designed in third normal form (3NF): every table has a single-column surrogate primary key, every non-key column depends only on that key, and relationships are stored as foreign keys. The <i>donors</i> table keeps its own name and phone (rather than only referencing <i>users</i>) on purpose, because staff can register donors who do not have the app; when such a person later registers with the same phone number, the donor record is linked to the new account automatically. Domain rules are enforced in the database with <code>CHECK</code> constraints (valid blood groups, units between 1 and 20, valid statuses), <code>UNIQUE</code> constraints (one account per phone, one account per Google ID, one donor profile per user, one response per donor per request, one row per phone token) and a partial unique index that allows only one pending ask from a user to the same donor.</p>
 
   @@SCHEMA_TABLES@@
 
@@ -772,7 +777,53 @@
     <li><b>Ask limit:</b> a user can send at most 15 asks per day, and cannot ask a donor again within 3 days of being declined.</li>
   </ul>
 
-  <h3>4.4.6 Push Notification Delivery</h3>
+  <h3>4.4.6 Google Sign-In</h3>
+  <p>Google sign-in is added next to phone and password login. The steps are:</p>
+  <ol>
+    <li>The user taps <i>Continue with Google</i>. The <code>google_sign_in</code> package shows the phone's Google account picker and returns an ID token issued for the app's web client ID.</li>
+    <li>The app sends the token to <code>POST /api/auth/google</code>. The server downloads Google's public keys (cached for one hour), checks the RS256 signature, the issuer, the audience, the expiry and that the e-mail is verified.</li>
+    <li>If a user with this Google ID (<i>google_sub</i>) exists, the server returns a normal login token.</li>
+    <li>If not, it returns a short <i>sign-up token</i> (valid for 30 minutes) together with the Google name and e-mail. The sign-up token is signed with a different key from login tokens, so it cannot be used to log in.</li>
+    <li>The app opens <i>Complete your profile</i>, where the user confirms the name and enters the phone number, district and area. <code>POST /api/auth/google/complete</code> creates the account with no password and logs the user in.</li>
+  </ol>
+  <p>A phone number that already has an account is refused at step 5, because anyone could type another person's number; the owner instead logs in with the password and connects Google from the profile (<code>POST /api/me/google</code>). A Google-only user can set a password later, and Google can be disconnected only when a password exists, so a user can never lock themselves out.</p>
+
+  <figure>
+  <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+    <defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g stroke="#333" fill="#fff">
+      <rect x="215" y="6" width="170" height="26" rx="13"/>
+      <rect x="215" y="46" width="170" height="28"/>
+      <rect x="215" y="88" width="170" height="28"/>
+      <polygon points="300,130 380,155 300,180 220,155"/>
+      <rect x="430" y="141" width="150" height="28" fill="#e7f2e7"/>
+      <rect x="215" y="196" width="170" height="28"/>
+      <polygon points="300,236 380,256 300,276 220,256"/>
+      <rect x="20" y="242" width="150" height="28" fill="#f4e6e6"/>
+      <rect x="430" y="242" width="150" height="28" fill="#e7f2e7"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="300" y="23">Tap "Continue with Google"</text>
+      <text x="300" y="58">Pick account; Google returns</text><text x="300" y="69">a signed ID token</text>
+      <text x="300" y="100">Server checks signature, audience,</text><text x="300" y="111">expiry and verified e-mail</text>
+      <text x="300" y="158">google_sub known?</text>
+      <text x="505" y="159">Log in (token)</text>
+      <text x="300" y="208">Complete profile: name, phone,</text><text x="300" y="219">district, area</text>
+      <text x="300" y="259">phone already used?</text>
+      <text x="95" y="253">Refuse: log in with password,</text><text x="95" y="264">then connect Google</text>
+      <text x="505" y="253">Create account,</text><text x="505" y="264">log in</text>
+    </g>
+    <g stroke="#333" fill="none" marker-end="url(#g1)">
+      <path d="M300,32 V44"/><path d="M300,74 V86"/><path d="M300,116 V128"/>
+      <path d="M380,155 H428"/><path d="M300,180 V194"/><path d="M300,224 V234"/>
+      <path d="M220,256 H172"/><path d="M380,256 H428"/>
+    </g>
+    <g font-size="9" font-weight="bold" fill="#8a1c1c"><text x="392" y="150">Yes</text><text x="306" y="190">No</text><text x="186" y="250">Yes</text><text x="392" y="250">No</text></g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_google@@ Flowchart of Google sign-in</p>
+
+  <h3>4.4.7 Push Notification Delivery</h3>
   <p>A notification is sent after an event: a new ask (to the donor), an accepted or declined ask (to the requester), or a first offer on a request (to the request owner). The steps are:</p>
   <ol>
     <li>The API saves the event in the database and queues the notification, then answers the app immediately. The Worker keeps running for the queued task (<code>ctx.waitUntil</code>), so the user never waits for Google.</li>
@@ -783,7 +834,7 @@
   </ol>
   <p>For privacy, a notification never contains a phone number: it shows only the masked name ("Ram T."), the blood group and the hospital. When the phone is locked or the app is closed, Android shows the notification itself; when the app is open, the app shows it in the bar with a local notification. Tapping it opens the Asks screen or the request.</p>
 
-  <h3>4.4.7 In-App Update</h3>
+  <h3>4.4.8 In-App Update</h3>
   <p>The app reads <code>downloads/version.json</code> from the website, which contains the latest version, the file size and the SHA-256 checksum of each APK. If the version is newer, the app offers <i>Update now</i>. It chooses the 64-bit or 32-bit APK from the phone's processor type (<code>Abi.current()</code>), downloads it inside the app with a progress bar, checks the SHA-256 checksum so a damaged or changed file is refused, and opens Android's installer. Because every version is signed with the same key, it installs over the old app and the user stays logged in.</p>
 
   <h2>4.5 Sequence Diagrams</h2>
@@ -861,6 +912,7 @@
   <table>
     <thead><tr><th style="width:26%">Screen (class)</th><th>Purpose</th></tr></thead>
     <tbody>
+      <tr><td>CompleteProfileScreen</td><td>After a first Google sign-in: name, phone, district and area.</td></tr>
       <tr><td>AuthScreen</td><td>Log in or create an account.</td></tr>
       <tr><td>HomeShell</td><td>Top bar with the menu button, bottom navigation with the tabs, and opening screens from tapped notifications.</td></tr>
       <tr><td>AppDrawer</td><td>Navigation drawer: profile header, menu, notifications, help, update and log out.</td></tr>
@@ -937,6 +989,7 @@
       <tr><td>Mobile app</td><td>Flutter, Dart</td><td>One code base, fast native performance, rich Material widgets; can later target iOS.</td></tr>
       <tr><td>App packages</td><td>http, shared_preferences, url_launcher, share_plus</td><td>API calls; saving the login and cached screens; opening the dialler; sharing to social apps.</td></tr>
       <tr><td>Notifications</td><td>Firebase Cloud Messaging (HTTP v1); firebase_messaging, flutter_local_notifications</td><td>Free, reliable delivery to the notification bar even when the app is closed; local notifications show messages while the app is open.</td></tr>
+      <tr><td>Google sign-in</td><td>google_sign_in (Android Credential Manager), Google ID token checked on the server with Web Crypto</td><td>Quick sign-up without a new password; the server verifies tokens itself, no extra service needed.</td></tr>
       <tr><td>In-app update</td><td>ota_update, SHA-256 checksum</td><td>Downloads the new APK inside the app and opens Android's installer; the checksum refuses damaged files.</td></tr>
       <tr><td>Backend API</td><td>JavaScript (Node.js-compatible) on Cloudflare Workers</td><td>Serverless with no server to manage, free tier, global network, placement next to the database.</td></tr>
       <tr><td>Database driver</td><td>node-postgres (<code>pg</code>)</td><td>Standard PostgreSQL client with parameterised queries (protects against SQL injection).</td></tr>
@@ -951,25 +1004,26 @@
 <pre class="tree">bloodbank/
 ├── app/                   Flutter Android app
 │   ├── lib/main.dart      entry, theme, login gate             69 lines
-│   ├── lib/api.dart       Session: API calls, token, cache    260 lines
-│   ├── lib/push.dart      push notifications (Firebase)       155 lines
-│   ├── lib/update.dart    in-app update, update card          248 lines
-│   ├── lib/screens.dart   screens + navigation drawer       2,942 lines
+│   ├── lib/api.dart       Session: API calls, token, cache    289 lines
+│   ├── lib/google_login.dart  Google sign-in, profile form    207 lines
+│   ├── lib/push.dart      push notifications (Firebase)       145 lines
+│   ├── lib/update.dart    in-app update, update card          245 lines
+│   ├── lib/screens.dart   screens + navigation drawer       3,054 lines
 │   ├── lib/forms.dart     donor and request forms             814 lines
 │   ├── lib/widgets.dart   cards, pills, stock grid, loader  1,012 lines
 │   └── pubspec.yaml       app version and packages
 ├── backend/               REST API
-│   ├── core.js            routes, rules, auth, privacy, push  798 lines
+│   ├── core.js            routes, rules, auth, privacy, push  883 lines
 │   ├── worker.js          Cloudflare Worker entry              28 lines
 │   ├── server.js          local Node.js server                 48 lines
 │   ├── setup-db.js        creates tables + staff account       11 lines
-│   ├── schema.sql         database schema                     118 lines
+│   ├── schema.sql         database schema                     127 lines
 │   └── wrangler.jsonc     Worker configuration
 ├── website/               download site: index.html, img, video, downloads
 ├── deploy/publish.sh      one-command release                  59 lines
 ├── legacy-web/            first prototype (single-page web version)
 └── HANDOVER.md            owner's guide</pre>
-  <p class="codecap">@@FIG_tree@@ Source code structure (about 7,000 lines in total)</p>
+  <p class="codecap">@@FIG_tree@@ Source code structure (about 7,400 lines in total)</p>
 
   <h3>5.1.4 Step-by-Step Development</h3>
   <p>The code was written in the following order. Each step was tested before the next one started.</p>
@@ -987,6 +1041,7 @@
     <li><b>Increments 2 and 3.</b> Offline cache, update banner, sharing, staff tools and CSV export (v1.1); then the privacy redesign with masked names and the ask-to-donate flow (v1.2).</li>
     <li><b>Increment 4.</b> The database was copied with <code>pg_dump</code> and <code>pg_restore</code> to the owner's Neon account and the Workers were deployed to the owner's Cloudflare account (v1.3). The old addresses keep working and point users to the update.</li>
     <li><b>Increment 5.</b> At the client's request, push notifications were added: a <i>push_tokens</i> table and two routes on the server, the FCM sender with a signed service-account JWT, and <code>push.dart</code> in the app (Firebase, notification channel, permission, tap handling). The navigation drawer and the in-app updater (<code>update.dart</code>) were added in the same release (v1.4).</li>
+    <li><b>Increment 6.</b> The client asked for Google login. Google sign-in was enabled in Firebase and the app's signing key was registered. The server got Google ID token checking, the sign-up token and four routes, and the <i>users</i> table got <i>google_sub</i>, <i>email</i> and <i>address</i> columns with <i>password_hash</i> made optional. The app got <code>google_login.dart</code> with the Google button and the <i>Complete your profile</i> screen, and the profile got <i>Connect Google</i> and <i>Set a password</i> (v1.5).</li>
   </ol>
 
   <h3>5.1.5 Implementation of Main Modules</h3>
@@ -1017,13 +1072,16 @@
   <h4>i) Receiving notifications (app)</h4>
   @@SNIP_pushapp@@
   <p class="codecap">@@CODE_pushapp@@ Registering the phone for notifications (app/lib/push.dart)</p>
-  <h4>j) Mobile app: entry point and login gate</h4>
+  <h4>j) Checking a Google ID token (server)</h4>
+  @@SNIP_google@@
+  <p class="codecap">@@CODE_google@@ Verifying a Google sign-in token (backend/core.js)</p>
+  <h4>k) Mobile app: entry point and login gate</h4>
   @@SNIP_main@@
   <p class="codecap">@@CODE_main@@ App entry point (app/lib/main.dart)</p>
 
   <h2>5.2 Testing</h2>
   <h3>5.2.1 Unit Testing</h3>
-  <p>The core rule functions in <code>core.js</code> were run directly with test inputs, and the output was compared with the expected result. The push sender was tested against a fake Google server that checks the signed token and records the messages.</p>
+  <p>The core rule functions in <code>core.js</code> were run directly with test inputs, and the output was compared with the expected result. The push sender was tested against a fake Google server that checks the signed token and records the messages. Google sign-in was tested with a test RSA key standing in for Google's keys and an in-memory users table.</p>
   <table>
     <thead><tr><th style="width:7%">ID</th><th>Test input</th><th style="width:30%">Expected result</th><th style="width:30%">Actual result</th><th style="width:8%">Status</th></tr></thead>
     <tbody>
@@ -1051,6 +1109,17 @@
       <tr><td>U22</td><td>Push to a user with two phones (fake FCM server)</td><td>One message per phone, channel blood_alerts</td><td>2 messages, channel blood_alerts</td><td>Pass</td></tr>
       <tr><td>U23</td><td>FCM answers 404 for one token</td><td>That token is deleted</td><td>Token "dead" deleted</td><td>Pass</td></tr>
       <tr><td>U24</td><td>No Firebase key configured</td><td>Nothing is sent, request still succeeds</td><td>No call to Google</td><td>Pass</td></tr>
+      <tr><td>U25</td><td>Google token for a new account</td><td>new_user, name and e-mail returned</td><td>new_user, "Ram Thapa", test@gmail.com</td><td>Pass</td></tr>
+      <tr><td>U26</td><td>Use the sign-up token as a login token</td><td>401</td><td>401</td><td>Pass</td></tr>
+      <tr><td>U27</td><td>Complete profile with phone "abc"</td><td>400, phone looks wrong</td><td>400</td><td>Pass</td></tr>
+      <tr><td>U28</td><td>Complete profile with valid details</td><td>Logged in, google = true, no password</td><td>As expected</td><td>Pass</td></tr>
+      <tr><td>U29</td><td>Same Google account again</td><td>Logged in directly</td><td>Token returned</td><td>Pass</td></tr>
+      <tr><td>U30</td><td>New Google account with a phone already registered</td><td>409, refused</td><td>409</td><td>Pass</td></tr>
+      <tr><td>U31</td><td>Token signed with a different key (forged)</td><td>401</td><td>401</td><td>Pass</td></tr>
+      <tr><td>U32</td><td>Token issued for another app (wrong audience)</td><td>401</td><td>401</td><td>Pass</td></tr>
+      <tr><td>U33</td><td>Expired token</td><td>401</td><td>401</td><td>Pass</td></tr>
+      <tr><td>U34</td><td>Google e-mail not verified</td><td>401</td><td>401</td><td>Pass</td></tr>
+      <tr><td>U35</td><td>Changed sign-up token</td><td>401</td><td>401</td><td>Pass</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_unit@@ Unit test cases</p>
@@ -1100,6 +1169,10 @@
       <tr><td>F16</td><td>Donor accepts on phone B</td><td>Phone A gets "accepted your ask" notification</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F17</td><td>Tap ☰ and choose each menu item</td><td>Drawer slides in; each item opens the right screen and the drawer closes</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F18</td><td>Profile → App update → Update (when a newer version exists)</td><td>Download progress, then Android's installer; app stays logged in</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F19</td><td>Continue with Google using a new Gmail account</td><td>Complete your profile opens with the name filled in; after saving, the user is logged in</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F20</td><td>Log out and continue with the same Google account</td><td>Logged in directly, no form</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F21</td><td>New Google account with a phone number already registered</td><td>Message: log in with password, then connect Google</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F22</td><td>Profile → Connect Google, then log in with Google</td><td>Google connected; next Google login opens the same account</td><td class="ph">&nbsp;</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_uat@@ Functional test cases</p>
@@ -1112,10 +1185,11 @@
   <p class="chap-no">CHAPTER 6</p>
   <h1>Conclusion and Future Recommendations</h1>
   <h2>6.1 Conclusion</h2>
-  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Donors are notified instantly in the notification bar when someone needs their blood, which shortens the time to reach a donor.</p>
+  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Donors are notified instantly in the notification bar when someone needs their blood, which shortens the time to reach a donor, and new users can join in seconds with their Google account.</p>
   <p>Building the project gave practical experience of the full software development life cycle, from requirement analysis and database design to mobile development, REST API design, security, serverless deployment and data migration. Placing the API next to the database, caching screens on the phone and automating the release in one script were important for making the system fast and easy to maintain. The privacy redesign in version 1.2 showed the value of the incremental model: user feedback after the first release led to a major improvement that would have been costly to add at the end.</p>
   <h2>6.2 Future Recommendations</h2>
   <ul>
+    <li>Phone number verification by SMS code at sign-up.</li>
     <li>Notifying all compatible, eligible donors in the same district when an urgent request is posted, and reminders when a donor can donate again.</li>
     <li>Phone number verification with an SMS one-time password during registration.</li>
     <li>An iOS version and a web version from the same Flutter code base.</li>
@@ -1146,6 +1220,7 @@
     <li>I. Sommerville, <i>Software Engineering</i>, 10th ed. Pearson, 2016.</li>
     <li>OWASP Foundation, "Password Storage Cheat Sheet." [Online]. Available: https://cheatsheetseries.owasp.org</li>
     <li>Google, "Firebase Cloud Messaging documentation." [Online]. Available: https://firebase.google.com/docs/cloud-messaging</li>
+    <li>Google, "Authenticate with a backend server (verify the Google ID token)." [Online]. Available: https://developers.google.com/identity/sign-in/android/backend-auth</li>
   </ol>
 </section>
 
@@ -1228,6 +1303,13 @@ flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.worker
     <li>Run the release (A.7). <code>publish.sh</code> uploads the key as the Worker secret <code>FCM_SERVICE_ACCOUNT</code>. For the local server, put the same file in <code>backend/fcm-service-account.json</code>.</li>
   </ol>
 
+  <h3>Google sign-in</h3>
+  <ol>
+    <li>In the Firebase console open <b>Authentication → Sign-in method</b>, enable <b>Google</b> and choose the support e-mail.</li>
+    <li>In <b>Project settings → Your apps → Android</b>, add the SHA-1 and SHA-256 fingerprints of the release signing key (shown by <code>keytool -list -v -keystore &lt;keystore&gt;</code>), then download <code>google-services.json</code> again.</li>
+    <li>Copy the <b>web client ID</b> (client type 3 in <code>google-services.json</code>) into <code>GOOGLE_CLIENT_ID</code> in <code>backend/core.js</code> and <code>_serverClientId</code> in <code>app/lib/google_login.dart</code>.</li>
+  </ol>
+
   <h2>A.7 Deploy to Cloudflare and Release</h2>
   <ol>
     <li>Sign up at <b>dash.cloudflare.com</b>. Under <i>Workers &amp; Pages</i>, choose a workers.dev subdomain.</li>
@@ -1250,6 +1332,7 @@ flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.worker
       <tr><td>New APK will not install over the old one</td><td>It was signed with a different key. Always use the same <code>bloodbank-release.jks</code>.</td></tr>
       <tr><td>Slow API (3–4 seconds)</td><td>Keep <code>"placement": { "region": "aws:us-east-2" }</code> in <code>backend/wrangler.jsonc</code>, the same region as the database.</td></tr>
       <tr><td>No notifications arrive</td><td>Check: notifications allowed for the app (☰ → Notifications), <code>google-services.json</code> was present at build time, the Worker has the FCM_SERVICE_ACCOUNT secret, and the phone has Google Play services and internet.</td></tr>
+      <tr><td>Google sign-in fails at once</td><td>The release key's SHA-1 is not added in Firebase, or the app was signed with another key. Add the fingerprint and rebuild with the right key.</td></tr>
       <tr><td>"Install unknown apps" message during update</td><td>Allow it for Blood Bank once in Android settings, then tap Update again.</td></tr>
       <tr><td>Build fails for x64</td><td>Build with <code>--target-platform android-arm,android-arm64</code>, as in <code>publish.sh</code>.</td></tr>
     </tbody>

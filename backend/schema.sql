@@ -4,7 +4,10 @@ CREATE TABLE IF NOT EXISTS users (
   id            BIGSERIAL PRIMARY KEY,
   full_name     TEXT NOT NULL,
   phone         TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,
+  google_sub    TEXT UNIQUE,
+  email         TEXT,
+  address       TEXT,
   role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -117,7 +120,7 @@ CREATE TABLE IF NOT EXISTS push_tokens (
 );
 CREATE INDEX IF NOT EXISTS push_tokens_user_idx ON push_tokens (user_id);
 
--- v1.5: Google sign-in
+-- v1.5: Google sign-in (for databases created before it)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT;

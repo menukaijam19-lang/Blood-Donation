@@ -29,8 +29,9 @@ S = {
     "worker": snip("backend/worker.js", "// Blood Bank API", 27),
     "dart": snip("app/lib/api.dart", "Future<dynamic> _send(", 31),
     "main": snip("app/lib/main.dart", "Future<void> main()", 5) ,
+    "google": snip("backend/core.js", "async function verifyGoogle(", None, "}"),
     "push": snip("backend/core.js", "async function sendPush(userId", None, "}"),
-    "pushapp": snip("app/lib/push.dart", "  /// Ask for permission (Android 13+)", None, "  }"),
+    "pushapp": snip("app/lib/push.dart", "  Future<bool> register()", None, "  }"),
     "schema": "<pre>" + html.escape((PROJ / "backend/schema.sql").read_text().rstrip()) + "</pre>",
 }
 # auth: include the closing lines of checkPassword
@@ -50,7 +51,9 @@ for k, v in S.items():
 DESC = {
  "users": ("Accounts of everyone who logs in", {
    "id": "Unique account number", "full_name": "User's full name", "phone": "Login phone number (one account per phone)",
-   "password_hash": "scrypt hash with salt; the password itself is never stored", "role": "'user' or 'admin' (staff)", "created_at": "When the account was created"}),
+   "password_hash": "scrypt hash with salt; the password itself is never stored; empty for Google-only accounts",
+   "google_sub": "Google account ID for Google sign-in (one account per Google ID)", "email": "E-mail from Google",
+   "address": "District and area given when completing a Google sign-up", "role": "'user' or 'admin' (staff)", "created_at": "When the account was created"}),
  "donors": ("Donor profiles", {
    "id": "Unique donor number", "user_id": "Linked account (one profile per user); empty if staff registered the donor",
    "full_name": "Donor's full name (shown masked to others)", "phone": "Contact number, shared only with consent", "email": "Optional e-mail",
@@ -114,7 +117,11 @@ API = [
   ("GET", "/api/meta", "Public", "Blood groups, compatibility, rules"),
   ("POST", "/api/auth/register", "Public", "Create account, returns token"),
   ("POST", "/api/auth/login", "Public", "Log in, returns token"),
-  ("POST", "/api/auth/password", "User", "Change password"),
+  ("POST", "/api/auth/google", "Public", "Google sign-in: log in, or start sign-up"),
+  ("POST", "/api/auth/google/complete", "Public*", "Finish Google sign-up (name, phone, address)"),
+  ("POST", "/api/auth/password", "User", "Change or set password"),
+  ("POST", "/api/me/google", "User", "Connect a Google account"),
+  ("DELETE", "/api/me/google", "User", "Disconnect Google"),
   ("GET", "/api/me", "User", "Own account and donor profile"),
   ("PUT", "/api/me/donor", "User", "Create or update own donor profile"),
   ("PATCH", "/api/me/donor/availability", "User", "Turn availability on or off"),
@@ -157,7 +164,7 @@ for grp, items in API:
     for m, p, who, d in items:
         rows.append(f"<tr><td><b>{m}</b></td><td><code>{html.escape(p)}</code></td><td>{who}</td><td>{d}</td></tr>")
 src = src.replace("@@API_TABLE@@", f"""<table><thead><tr><th style="width:11%">Method</th><th style="width:40%">Endpoint</th><th style="width:13%">Access</th><th>Purpose</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table><p class="cap">@@TAB_api@@ REST API endpoints (37 routes)</p>""")
+<tbody>{''.join(rows)}</tbody></table><p class="cap">@@TAB_api@@ REST API endpoints (41 routes; * needs the sign-up token)</p>""")
 
 # ---------- numbering ----------
 # chapter of each position
