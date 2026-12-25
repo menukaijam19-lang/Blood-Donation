@@ -22,7 +22,7 @@ const String siteUrl = String.fromEnvironment(
 );
 const String appVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.4.1',
+  defaultValue: '1.5.0',
 );
 
 /// True if version [a] is newer than [b] ('1.2.0' > '1.1.9').
@@ -164,6 +164,36 @@ class Session extends ChangeNotifier {
     await post('/api/auth/login', {'phone': phone, 'password': password})
         as Json,
   );
+
+  /// Logs in with a Google ID token. Returns the sign-up info for a new user
+  /// (who must complete their profile), or null when already logged in.
+  Future<Json?> googleLogin(String idToken) async {
+    final res = await post('/api/auth/google', {'id_token': idToken}) as Json;
+    if (res['new_user'] == true) return res;
+    await _saveAuth(res);
+    return null;
+  }
+
+  Future<void> completeGoogle(
+    String signupToken,
+    String name,
+    String phone,
+    String address,
+  ) async => _saveAuth(
+    await post('/api/auth/google/complete', {
+      'signup_token': signupToken,
+      'full_name': name,
+      'phone': phone,
+      'address': address,
+    }) as Json,
+  );
+
+  Future<void> setUser(Json u) async {
+    user = u;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('user', jsonEncode(user));
+    notifyListeners();
+  }
 
   Future<void> register(String name, String phone, String password) async =>
       _saveAuth(

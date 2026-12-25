@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'api.dart';
 import 'forms.dart';
+import 'google_login.dart';
 import 'push.dart';
 import 'update.dart';
 import 'widgets.dart';
@@ -23,6 +24,20 @@ class _AuthScreenState extends State<AuthScreen> {
       pass = TextEditingController();
   bool signup = false, busy = false, hide = true;
   String? error;
+
+  Future<void> google() async {
+    setState(() {
+      error = null;
+      busy = true;
+    });
+    try {
+      await continueWithGoogle(context);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   Future<void> submit() async {
     setState(() => error = null);
@@ -149,6 +164,23 @@ class _AuthScreenState extends State<AuthScreen> {
                             )
                           : Text(signup ? 'Create account' : 'Log in'),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'or',
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                    ),
+                    GoogleButton(onPressed: busy ? null : google),
                     if (!signup)
                       TextButton(
                         onPressed: () => showDialog<void>(
@@ -1837,6 +1869,7 @@ class ProfileTab extends StatelessWidget {
         final u = me['user'] as Json;
         final donor = me['donor'] as Json?;
         s.myGroup = donor?['blood_group'] as String?;
+        s.user = u; // fresh google / password flags
         final history = (me['history'] as List).cast<Json>();
         Future<void> editDonor() async {
           final ok = await Navigator.push<bool>(
@@ -2043,9 +2076,17 @@ class ProfileTab extends StatelessWidget {
               const Divider(height: 32),
               ListTile(
                 leading: const Icon(Icons.lock_outline),
-                title: const Text('Change password'),
+                title: Text(
+                  Session.I.user?['has_password'] == false
+                      ? 'Set a password'
+                      : 'Change password',
+                ),
+                subtitle: Session.I.user?['has_password'] == false
+                    ? const Text('So you can also log in with your phone')
+                    : null,
                 onTap: () => _changePassword(context),
               ),
+              _GoogleTile(onChanged: reload),
               ListTile(
                 leading: const Icon(Icons.forum_outlined),
                 title: const Text('Donation asks'),
@@ -2149,19 +2190,22 @@ class ProfileTab extends StatelessWidget {
 
   Future<void> _changePassword(BuildContext context) async {
     final cur = TextEditingController(), next = TextEditingController();
+    final first = Session.I.user?['has_password'] == false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Change password'),
+        title: Text(first ? 'Set a password' : 'Change password'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: cur,
-              obscureText: true,
-              decoration: field('Current password'),
-            ),
-            const SizedBox(height: 12),
+            if (!first) ...[
+              TextField(
+                controller: cur,
+                obscureText: true,
+                decoration: field('Current password'),
+              ),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: next,
               obscureText: true,
@@ -2176,7 +2220,7 @@ class ProfileTab extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Change password'),
+            child: Text(first ? 'Save password' : 'Change password'),
           ),
         ],
       ),
@@ -2187,10 +2231,80 @@ class ProfileTab extends StatelessWidget {
         'current_password': cur.text,
         'new_password': next.text,
       });
-      if (context.mounted) showMsg(context, 'Password changed');
+      if (first) {
+        await Session.I.setUser({...?Session.I.user, 'has_password': true});
+      }
+      if (context.mounted) {
+        showMsg(context, first ? 'Password saved' : 'Password changed');
+      }
     } catch (e) {
       if (context.mounted) showMsg(context, e, error: true);
     }
+  }
+}
+
+class _GoogleTile extends StatelessWidget {
+  const _GoogleTile({required this.onChanged});
+  final VoidCallback onChanged;
+
+  Future<void> _connect(BuildContext context) async {
+    try {
+      final token = await googleIdToken();
+      if (token == null) return;
+      final res = await Session.I.post('/api/me/google', {'id_token': token});
+      await Session.I.setUser((res as Json)['user'] as Json);
+      onChanged();
+      if (context.mounted) showMsg(context, 'Google account connected');
+    } catch (e) {
+      if (context.mounted) showMsg(context, e, error: true);
+    }
+  }
+
+  Future<void> _disconnect(BuildContext context) async {
+    if (!await confirmDialog(
+      context,
+      title: 'Disconnect Google?',
+      body: 'You will log in with your phone number and password only.',
+      action: 'Disconnect',
+    )) {
+      return;
+    }
+    try {
+      final res = await Session.I.delete('/api/me/google');
+      await Session.I.setUser((res as Json)['user'] as Json);
+      onChanged();
+    } catch (e) {
+      if (context.mounted) showMsg(context, e, error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Session.I.user ?? const {};
+    final on = u['google'] == true;
+    return ListTile(
+      leading: const Text(
+        'G',
+        style: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF4285F4),
+        ),
+      ),
+      title: Text(on ? 'Google connected' : 'Connect Google'),
+      subtitle: Text(
+        on
+            ? (u['email'] as String? ?? 'Log in with Google')
+            : 'Log in with your Google account next time',
+      ),
+      trailing: on && u['has_password'] == true
+          ? TextButton(
+              onPressed: () => _disconnect(context),
+              child: const Text('Disconnect'),
+            )
+          : null,
+      onTap: on ? null : () => _connect(context),
+    );
   }
 }
 
