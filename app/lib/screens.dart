@@ -37,54 +37,127 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.water_drop, color: brandRed, size: 64),
-                  const SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: brandRed.withValues(alpha: 0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.water_drop,
+                        color: brandRed,
+                        size: 46,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   Text(
                     'Blood Bank',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: t.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     'Give blood. Find blood fast.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
                   ),
-                  const SizedBox(height: 40),
-                  busy
-                      ? const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(12),
-                            child: CircularProgressIndicator(),
-                          ),
-                        )
-                      : GoogleButton(onPressed: google),
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        error!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: brandRed),
-                      ),
+                  const SizedBox(height: 36),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFECE7E3)),
                     ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'New here? Continue with Google and add your phone number. '
-                    'Already have an account? Use the same phone number and your old password once.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Welcome',
+                          textAlign: TextAlign.center,
+                          style: t.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Sign in to find donors, post requests and get alerts when someone needs your blood.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.grey.shade700,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        GoogleButton(onPressed: google, busy: busy),
+                        if (error != null) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: brandRed.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: brandRed,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    error!,
+                                    style: const TextStyle(
+                                      color: brandRed,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.lock_outline,
+                        size: 14,
+                        color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'We only use your name and e-mail from Google.',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -119,7 +192,9 @@ class _HomeShellState extends State<HomeShell> {
     final p = Push.I.pending;
     if (p != null) {
       Push.I.pending = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openFromNotification(p));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _openFromNotification(p),
+      );
     }
   }
 
@@ -186,12 +261,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      drawer: AppDrawer(
-        tab: tab,
-        onGo: go,
-        shell: context,
-        onAsks: openAsks,
-      ),
+      drawer: AppDrawer(tab: tab, onGo: go, shell: context, onAsks: openAsks),
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
@@ -395,13 +465,11 @@ class AppDrawer extends StatelessWidget {
                     'Notifications',
                     subtitle: FutureBuilder<bool?>(
                       future: Push.I.enabled(),
-                      builder: (c, snap) => Text(
-                        switch (snap.data) {
-                          true => 'On: you get asks in the notification bar',
-                          false => 'Off: tap to turn on',
-                          null => 'Not available in this version',
-                        },
-                      ),
+                      builder: (c, snap) => Text(switch (snap.data) {
+                        true => 'On: you get asks in the notification bar',
+                        false => 'Off: tap to turn on',
+                        null => 'Not available in this version',
+                      }),
                     ),
                     onTap: () => enableNotifications(shell),
                   ),
@@ -443,7 +511,7 @@ class AppDrawer extends StatelessWidget {
                       if (await confirmDialog(
                         shell,
                         title: 'Log out?',
-                        body: 'You will need your phone and password to log in again.',
+                        body: 'You can log in again any time with Google.',
                         action: 'Log out',
                       )) {
                         s.logout();
@@ -1753,7 +1821,7 @@ class ProfileTab extends StatelessWidget {
         final u = me['user'] as Json;
         final donor = me['donor'] as Json?;
         s.myGroup = donor?['blood_group'] as String?;
-        s.user = u; // fresh google / password flags
+        s.user = u; // fresh google flag
         final history = (me['history'] as List).cast<Json>();
         Future<void> editDonor() async {
           final ok = await Navigator.push<bool>(
@@ -1998,7 +2066,7 @@ class ProfileTab extends StatelessWidget {
                   if (await confirmDialog(
                     context,
                     title: 'Log out?',
-                    body: 'You will need your phone and password to log in again.',
+                    body: 'You can log in again any time with Google.',
                     action: 'Log out',
                   )) {
                     s.logout();
@@ -2058,7 +2126,6 @@ class ProfileTab extends StatelessWidget {
       ],
     ),
   );
-
 }
 
 class _GoogleTile extends StatelessWidget {
@@ -2083,14 +2150,7 @@ class _GoogleTile extends StatelessWidget {
     final u = Session.I.user ?? const {};
     final on = u['google'] == true;
     return ListTile(
-      leading: const Text(
-        'G',
-        style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF4285F4),
-        ),
-      ),
+      leading: const GoogleLogo(size: 22),
       title: Text(on ? 'Google connected' : 'Connect Google'),
       subtitle: Text(
         on
@@ -2158,7 +2218,7 @@ class _AdminTabState extends State<AdminTab> {
                     onPressed: () => _export(context),
                   ),
                 IconButton(
-                  tooltip: 'Manage an account (reset password, staff)',
+                  tooltip: 'Manage an account (staff access)',
                   icon: const Icon(Icons.manage_accounts_outlined),
                   onPressed: () => _manageAccount(context),
                 ),
@@ -2517,7 +2577,7 @@ class _AdminTabState extends State<AdminTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Reset a forgotten password, or give someone staff access.',
+              'Find an account by phone number to give or remove staff access.',
             ),
             const SizedBox(height: 12),
             TextField(
@@ -2580,12 +2640,6 @@ class _AdminTabState extends State<AdminTab> {
                     : 'User'} · joined ${fmtDate(u['created_at'])}',
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.key_outlined),
-              title: const Text('Reset password'),
-              subtitle: const Text('Gives a temporary password'),
-              onTap: () => Navigator.pop(c, 'reset'),
-            ),
             if (!isStaff)
               ListTile(
                 leading: const Icon(Icons.admin_panel_settings_outlined),
@@ -2612,83 +2666,29 @@ class _AdminTabState extends State<AdminTab> {
       ),
     );
     if (action == null || !context.mounted) return;
+    final makeStaff = action == 'admin';
     try {
-      if (action == 'reset') {
-        if (!await confirmDialog(
+      if (!await confirmDialog(
+        context,
+        title: makeStaff
+            ? 'Make ${u['full_name']} staff?'
+            : 'Remove staff access?',
+        body: makeStaff
+            ? 'They will see every donor\'s details and can manage stock and accounts.'
+            : '${u['full_name']} will become a normal user.',
+        action: makeStaff ? 'Make staff' : 'Remove access',
+        danger: !makeStaff,
+      )) {
+        return;
+      }
+      await s.patch('/api/users/${u['id']}/role', {'role': action});
+      if (context.mounted) {
+        showMsg(
           context,
-          title: 'Reset password for ${u['full_name']}?',
-          body: 'Their old password will stop working.',
-          action: 'Reset',
-        )) {
-          return;
-        }
-        final r = await s.post('/api/users/${u['id']}/reset-password') as Json;
-        if (!context.mounted) return;
-        final pw = r['temp_password'] as String;
-        await showDialog<void>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: const Text('Temporary password'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Give this to ${u['full_name']}. They tap Continue with Google, enter their phone number and this password once to connect Google.',
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: SelectableText(
-                    pw,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => smsPhone(
-                  c,
-                  u['phone'],
-                  'Your Blood Bank temporary password is $pw . In the app tap Continue with Google, enter your phone number and this password to connect your account.',
-                ),
-                child: const Text('Send by SMS'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(c),
-                child: const Text('Done'),
-              ),
-            ],
-          ),
+          makeStaff
+              ? '${u['full_name']} is now staff. They should log out and in again.'
+              : 'Staff access removed',
         );
-      } else {
-        final makeStaff = action == 'admin';
-        if (!await confirmDialog(
-          context,
-          title: makeStaff
-              ? 'Make ${u['full_name']} staff?'
-              : 'Remove staff access?',
-          body: makeStaff
-              ? 'They will see every donor\'s details and can manage stock and accounts.'
-              : '${u['full_name']} will become a normal user.',
-          action: makeStaff ? 'Make staff' : 'Remove access',
-          danger: !makeStaff,
-        )) {
-          return;
-        }
-        await s.patch('/api/users/${u['id']}/role', {'role': action});
-        if (context.mounted) {
-          showMsg(
-            context,
-            makeStaff
-                ? '${u['full_name']} is now staff. They should log out and in again.'
-                : 'Staff access removed',
-          );
-        }
       }
     } catch (e) {
       if (context.mounted) showMsg(context, e, error: true);
@@ -2813,36 +2813,32 @@ void showDonorRules(BuildContext context) => showModalBottomSheet(
 );
 
 void showPrivacy(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (c) => const SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'How we protect you',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(height: 12),
-            Text(
-              '• Other people see only your first name and last initial, blood group, district and whether you can donate now.\n'
-              '• Your phone number, age and address are shared only with someone whose ask you accept, or a family you offer to help.\n'
-              '• Your weight and health notes are never shown to other users.\n'
-              '• A family\'s phone number and the patient\'s full name are shown only to donors who offer to help.\n'
-              '• If you decline an ask, that person cannot ask you again for 3 days.\n'
-              '• Turn off "Available to donate" to hide from search, or delete your account anytime.\n'
-              '• Blood bank staff can see full donor details to manage donations safely.',
-            ),
-          ],
-        ),
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (c) => const SafeArea(
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How we protect you',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          SizedBox(height: 12),
+          Text(
+            '• Other people see only your first name and last initial, blood group, district and whether you can donate now.\n'
+            '• Your phone number, age and address are shared only with someone whose ask you accept, or a family you offer to help.\n'
+            '• Your weight and health notes are never shown to other users.\n'
+            '• A family\'s phone number and the patient\'s full name are shown only to donors who offer to help.\n'
+            '• If you decline an ask, that person cannot ask you again for 3 days.\n'
+            '• Turn off "Available to donate" to hide from search, or delete your account anytime.\n'
+            '• Blood bank staff can see full donor details to manage donations safely.',
+          ),
+        ],
       ),
     ),
-  );
-
+  ),
+);

@@ -28,3 +28,4 @@ docs/report-source/final.html
 # Firebase app config (kept out of the public repo)
 app/android/app/google-services.json
 docs/report-source/_*
+backups/

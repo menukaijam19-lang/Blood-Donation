@@ -22,7 +22,7 @@ const String siteUrl = String.fromEnvironment(
 );
 const String appVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.6.0',
+  defaultValue: '1.6.1',
 );
 
 /// True if version [a] is newer than [b] ('1.2.0' > '1.1.9').
@@ -161,7 +161,6 @@ class Session extends ChangeNotifier {
     unawaited(Push.I.register());
   }
 
-
   /// Logs in with a Google ID token. Returns the sign-up info for a new user
   /// (who must complete their profile), or null when already logged in.
   Future<Json?> googleLogin(String idToken) async {
@@ -175,15 +174,13 @@ class Session extends ChangeNotifier {
     String signupToken,
     String name,
     String phone,
-    String address, {
-    String? password,
-  }) async => _saveAuth(
+    String address,
+  ) async => _saveAuth(
     await post('/api/auth/google/complete', {
       'signup_token': signupToken,
       'full_name': name,
       'phone': phone,
       'address': address,
-      'password': ?password,
     }) as Json,
   );
 
@@ -193,7 +190,6 @@ class Session extends ChangeNotifier {
     await p.setString('user', jsonEncode(user));
     notifyListeners();
   }
-
 
   Future<void> logout({bool notify = true}) async {
     await Push.I.unregister();

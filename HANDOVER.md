@@ -18,7 +18,7 @@ Owner account: **Menukaijam19@gmail.com** (Cloudflare + Neon). Moved from the de
 | File | What it is | If lost |
 |---|---|---|
 | `bloodbank-release.jks` + `app/android/key.properties` | App signing key | **New versions can't install over the old app.** Every user would have to uninstall first. Keep 2 backups. |
-| `SECRETS.txt` | Staff login (phone/password) + JWT secret | Staff password can be reset; a new JWT secret logs everyone out |
+| `SECRETS.txt` | Staff Gmail address(es) (`ADMIN_EMAIL`) + JWT secret | Change `ADMIN_EMAIL` and run `publish.sh` to change staff; a new JWT secret logs everyone out |
 | `.neon-url` | Database connection string | Get it again from Neon → Connect |
 | `.cf-token-client` | Cloudflare deploy token | Create a new one in Cloudflare |
 

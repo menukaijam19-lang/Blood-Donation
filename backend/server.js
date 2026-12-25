@@ -39,10 +39,10 @@ const server = http.createServer((r, res) => {
     });
     res.writeHead(out.status, { 'Content-Type': 'application/json; charset=utf-8', ...CORS });
     res.end(out.json === null ? undefined : JSON.stringify(out.json));
-  }, { fcm: process.env.FCM_SERVICE_ACCOUNT || readFcmFile() }));
+  }, { fcm: process.env.FCM_SERVICE_ACCOUNT || readFcmFile(), admins: process.env.ADMIN_EMAIL }));
 });
 
 runWith(pool, JWT_SECRET, () => setup(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'),
-  { phone: process.env.ADMIN_PHONE, password: process.env.ADMIN_PASSWORD, name: process.env.ADMIN_NAME }))
+  process.env.ADMIN_EMAIL))
   .then(() => server.listen(PORT, HOST, () => console.log(`Blood Bank API on http://${HOST}:${PORT}`)))
   .catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });

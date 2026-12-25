@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,37 +43,100 @@ Future<void> continueWithGoogle(BuildContext context) async {
   );
 }
 
+/// White pill button with the Google "G", as Google's sign-in guidelines suggest.
 class GoogleButton extends StatelessWidget {
-  const GoogleButton({super.key, required this.onPressed, this.label});
+  const GoogleButton({super.key, required this.onPressed, this.busy = false});
   final VoidCallback? onPressed;
-  final String? label;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(50),
-        side: BorderSide(color: Colors.grey.shade400),
-        foregroundColor: Colors.black87,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text(
-            'G',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF4285F4),
+    final radius = BorderRadius.circular(28);
+    return Semantics(
+      button: true,
+      label: 'Continue with Google',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        elevation: 0,
+        child: InkWell(
+          onTap: busy ? null : onPressed,
+          borderRadius: radius,
+          child: Ink(
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: radius,
+              border: Border.all(color: const Color(0xFFDADCE0)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0F000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.2),
+                      )
+                    : const GoogleLogo(size: 22),
+                const SizedBox(width: 12),
+                Text(
+                  busy ? 'Signing in…' : 'Continue with Google',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1F1F1F),
+                    letterSpacing: 0.1,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Text(label ?? 'Continue with Google'),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// The four-colour Google "G", drawn so no image file is needed.
+class GoogleLogo extends StatelessWidget {
+  const GoogleLogo({super.key, this.size = 20});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _GPainter());
+}
+
+class _GPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, stroke = w * 0.22;
+    final box = Rect.fromLTWH(stroke / 2, stroke / 2, w - stroke, w - stroke);
+    Paint pen(int c) => Paint()
+      ..color = Color(c)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    double deg(double d) => d * math.pi / 180;
+    canvas.drawArc(box, deg(-140), deg(100), false, pen(0xFFEA4335)); // red
+    canvas.drawArc(box, deg(145), deg(75), false, pen(0xFFFBBC05)); // yellow
+    canvas.drawArc(box, deg(45), deg(100), false, pen(0xFF34A853)); // green
+    canvas.drawArc(box, deg(0), deg(45), false, pen(0xFF4285F4)); // blue
+    canvas.drawRect(
+      Rect.fromLTWH(w / 2, w / 2 - stroke / 2, w / 2, stroke),
+      Paint()..color = const Color(0xFF4285F4),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class CompleteProfileScreen extends StatefulWidget {
@@ -86,9 +151,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   late final name = TextEditingController(text: widget.signup['name'] ?? '');
   final phone = TextEditingController(),
       district = TextEditingController(),
-      tole = TextEditingController(),
-      password = TextEditingController();
-  bool busy = false, existing = false;
+      tole = TextEditingController();
+  bool busy = false;
   String? error;
 
   Future<void> save() async {
@@ -105,16 +169,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         name.text.trim(),
         phone.text.trim(),
         address,
-        password: existing ? password.text : null,
       );
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          if (e.code == 'phone_exists') existing = true;
-          error = e.message;
-        });
-      }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -159,27 +215,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       decoration: field('Phone number *', hint: '98XXXXXXXX'),
                       keyboardType: TextInputType.phone,
                       validator: phoneCheck,
-                      onChanged: (_) {
-                        if (existing) setState(() => existing = false);
-                      },
                     ),
-                    if (existing) ...[
-                      gap,
-                      TextFormField(
-                        controller: password,
-                        obscureText: true,
-                        decoration: field('Password of your old account *'),
-                        validator: requiredField,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Forgot it? Ask the blood bank staff for a temporary password.',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
                     gap,
                     Autocomplete<String>(
                       optionsBuilder: (v) =>

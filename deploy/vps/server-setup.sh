@@ -3,8 +3,7 @@
 # Installs PostgreSQL, Node.js, Caddy (HTTPS) and the Blood Bank API. Safe to re-run.
 set -euo pipefail
 DOMAIN="$1"            # e.g. 129-154-1-2.sslip.io
-ADMIN_PHONE="$2"
-ADMIN_PASSWORD="$3"
+ADMIN_EMAIL="${2:-}"    # staff Gmail address(es)
 APP=/opt/bloodbank
 
 echo "==> Packages"
@@ -38,8 +37,7 @@ DATABASE_URL=postgres://bloodbank:$DBPW@127.0.0.1:5432/bloodbank
 JWT_SECRET=$(openssl rand -hex 32)
 PORT=8080
 HOST=127.0.0.1
-ADMIN_PHONE=$ADMIN_PHONE
-ADMIN_PASSWORD=$ADMIN_PASSWORD
+ADMIN_EMAIL=$ADMIN_EMAIL
 ENV
 fi
 

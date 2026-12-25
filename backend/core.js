@@ -14,7 +14,7 @@ const store = () => als.getStore();
 const db = () => store().pool;
 const q = (text, params) => db().query(text, params).then((r) => r.rows);
 const one = async (text, params) => (await q(text, params))[0];
-const runWith = (pool, jwtSecret, fn, extra = {}) => als.run({ pool, jwtSecret, tasks: extra.tasks || null, fcm: extra.fcm || null }, fn);
+const runWith = (pool, jwtSecret, fn, extra = {}) => als.run({ pool, jwtSecret, tasks: extra.tasks || null, fcm: extra.fcm || null, admins: extra.admins || '' }, fn);
 
 // ---------- Domain rules ----------
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -90,32 +90,14 @@ function verifyToken(tok) {
   const p = JSON.parse(Buffer.from(b, 'base64url').toString());
   return p.exp > Date.now() / 1000 ? p : null;
 }
-function hashPassword(pw) {
-  const salt = crypto.randomBytes(16);
-  return `scrypt$${salt.toString('hex')}$${crypto.scryptSync(pw, salt, 64).toString('hex')}`;
-}
-function checkPassword(pw, stored) {
-  if (!stored) return false; // google-only account
-  const [, salt, hash] = stored.split('$');
-  const h = crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 64);
-  return crypto.timingSafeEqual(h, Buffer.from(hash, 'hex'));
-}
-function tempPassword() {
-  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
-  return Array.from(crypto.randomBytes(8), (b) => abc[b % abc.length]).join('');
-}
-const attempts = new Map(); // simple login throttle: key -> {n, until}
-function throttle(key) {
-  const a = attempts.get(key);
-  if (a && a.until > Date.now()) throw new HttpError(429, 'Too many tries. Wait a few minutes and try again.');
-}
-function failed(key) {
-  const a = attempts.get(key) || { n: 0, until: 0 };
-  a.n++; if (a.n >= 8) { a.until = Date.now() + 10 * 60e3; a.n = 0; }
-  attempts.set(key, a);
+// staff are set by e-mail (ADMIN_EMAIL, comma separated)
+const adminEmails = (list) => String(list || '').toLowerCase().split(',').map((e) => e.trim()).filter(Boolean);
+async function checkStaff(u) {
+  if (u.role === 'admin' || !u.email || !adminEmails(store().admins).includes(u.email.toLowerCase())) return u;
+  return one("UPDATE users SET role='admin' WHERE id=$1 RETURNING *", [u.id]);
 }
 const publicUser = (u) => ({ id: u.id, full_name: u.full_name, phone: u.phone, role: u.role,
-  email: u.email || null, address: u.address || null, google: !!u.google_sub, has_password: !!u.password_hash });
+  email: u.email || null, address: u.address || null, google: !!u.google_sub });
 
 // ---------- Google sign-in ----------
 const GOOGLE_CLIENT_ID = '75489241225-uetv2cfrumpneqou282fmfnjd18h1ojh.apps.googleusercontent.com';
@@ -323,56 +305,30 @@ route('GET', '/api/health', async () => ({ ok: true, db: (await one('SELECT 1 AS
 route('GET', '/api/meta', () => ({ groups: GROUPS, compatible: COMPATIBLE, can_give_to: CAN_GIVE_TO, rules: RULES }));
 
 // Auth
-route('POST', '/api/auth/register', async ({ body }) => {
-  need(body, ['full_name', 'phone', 'password']);
-  const phone = normPhone(body.phone);
-  if (!PHONE_RE.test(phone)) throw bad('Phone number looks wrong. Use digits, e.g. 98XXXXXXXX');
-  if (String(body.password).length < 6) throw bad('Password must be at least 6 characters');
-  if (await one('SELECT 1 FROM users WHERE phone=$1', [phone])) throw new HttpError(409, 'This phone number already has an account. Log in instead.');
-  const u = await one('INSERT INTO users (full_name, phone, password_hash) VALUES ($1,$2,$3) RETURNING *',
-    [clean(body.full_name), phone, hashPassword(String(body.password))]);
-  // Link a donor record the bank already created for this phone
-  await q('UPDATE donors SET user_id=$1 WHERE phone=$2 AND user_id IS NULL', [u.id, phone]);
-  return { token: signToken(u), user: publicUser(u) };
-});
-route('POST', '/api/auth/login', async ({ body, ip }) => {
-  need(body, ['phone', 'password']);
-  const phone = normPhone(body.phone), key = `${ip}|${phone}`;
-  throttle(key);
-  const u = await one('SELECT * FROM users WHERE phone=$1', [phone]);
-  if (!u || !checkPassword(String(body.password), u.password_hash)) { failed(key); throw new HttpError(401, 'Phone number or password is wrong'); }
-  attempts.delete(key);
-  return { token: signToken(u), user: publicUser(u) };
-});
+// phone + password login was removed in v1.6; old app versions get this message
+const oldLogin = () => { throw new HttpError(410, 'Phone login was removed. Please update the app from the website and continue with Google.'); };
+route('POST', '/api/auth/register', oldLogin);
+route('POST', '/api/auth/login', oldLogin);
 route('POST', '/api/auth/google', async ({ body }) => {
   const g = await verifyGoogle(body.id_token);
   const u = await one('SELECT * FROM users WHERE google_sub=$1', [g.sub]);
-  if (u) return { token: signToken(u), user: publicUser(u) };
+  if (u) {
+    const me = await checkStaff(u);
+    return { token: signToken(me), user: publicUser(me) };
+  }
   // new user: the app asks for phone, name and address, then calls /google/complete
   return { new_user: true, signup_token: signSignup(g), name: g.name, email: g.email };
 });
-route('POST', '/api/auth/google/complete', async ({ body, ip }) => {
+route('POST', '/api/auth/google/complete', async ({ body }) => {
   const g = readSignup(body.signup_token);
   if (!g) throw new HttpError(401, 'Sign-up took too long. Please continue with Google again.');
   need(body, ['full_name', 'phone', 'address']);
   const phone = normPhone(body.phone);
   if (!PHONE_RE.test(phone)) throw bad('Phone number looks wrong. Use digits, e.g. 98XXXXXXXX');
   if (await one('SELECT 1 FROM users WHERE google_sub=$1', [g.sub])) throw new HttpError(409, 'This Google account is already registered. Continue with Google to log in.');
-  const old = await one('SELECT * FROM users WHERE phone=$1', [phone]);
-  if (old) {
-    // existing (phone + password) account: its password proves it is theirs, then Google is connected to it
-    if (old.google_sub) throw new HttpError(409, 'This phone number is already connected to another Google account.');
-    if (!body.password) throw new HttpError(409, 'This phone number already has an account. Enter its password to connect your Google account.', 'phone_exists');
-    const key = `${ip}|${phone}`;
-    throttle(key);
-    if (!checkPassword(String(body.password), old.password_hash)) { failed(key); throw new HttpError(401, 'Password is wrong', 'phone_exists'); }
-    attempts.delete(key);
-    const u = await one('UPDATE users SET google_sub=$1, email=coalesce(email,$2), address=coalesce(address,$3) WHERE id=$4 RETURNING *',
-      [g.sub, g.email, clean(body.address), old.id]);
-    return { token: signToken(u), user: publicUser(u) };
-  }
-  const u = await one('INSERT INTO users (full_name, phone, password_hash, google_sub, email, address) VALUES ($1,$2,NULL,$3,$4,$5) RETURNING *',
-    [clean(body.full_name), phone, g.sub, g.email, clean(body.address)]);
+  if (await one('SELECT 1 FROM users WHERE phone=$1', [phone])) throw new HttpError(409, 'This phone number is already used by another account.');
+  const u = await checkStaff(await one('INSERT INTO users (full_name, phone, google_sub, email, address) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+    [clean(body.full_name), phone, g.sub, g.email, clean(body.address)]));
   await q('UPDATE donors SET user_id=$1 WHERE phone=$2 AND user_id IS NULL', [u.id, phone]);
   return { token: signToken(u), user: publicUser(u) };
 });
@@ -384,25 +340,6 @@ route('POST', '/api/me/google', async (ctx) => {
   const u = await one('UPDATE users SET google_sub=$1, email=coalesce(email,$2) WHERE id=$3 RETURNING *', [g.sub, g.email, me.id]);
   return { user: publicUser(u) };
 });
-route('DELETE', '/api/me/google', async (ctx) => {
-  const me = requireUser(ctx);
-  const u = await one('SELECT password_hash FROM users WHERE id=$1', [me.id]);
-  if (!u.password_hash) throw new HttpError(422, 'Set a password first, otherwise you could not log in');
-  const out = await one('UPDATE users SET google_sub=NULL WHERE id=$1 RETURNING *', [me.id]);
-  return { user: publicUser(out) };
-});
-route('POST', '/api/auth/password', async (ctx) => {
-  const me = requireUser(ctx);
-  need(ctx.body, ['new_password']);
-  if (String(ctx.body.new_password).length < 6) throw bad('New password must be at least 6 characters');
-  const u = await one('SELECT * FROM users WHERE id=$1', [me.id]);
-  // google-only accounts can set a first password without the old one
-  if (u.password_hash && !checkPassword(String(ctx.body.current_password || ''), u.password_hash)) throw bad('Current password is wrong');
-  await q('UPDATE users SET password_hash=$1 WHERE id=$2', [hashPassword(String(ctx.body.new_password)), me.id]);
-  return { ok: true };
-});
-
-// Me
 route('GET', '/api/me', async (ctx) => {
   const me = requireUser(ctx);
   const donor = withElig(await one('SELECT * FROM donors WHERE user_id=$1', [me.id]));
@@ -469,7 +406,7 @@ route('DELETE', '/api/me', async (ctx) => {
   return { ok: true };
 });
 
-// Staff: manage app accounts (no SMS here, so staff reset forgotten passwords)
+// Staff: manage app accounts
 route('GET', '/api/users', async (ctx) => {
   requireAdmin(ctx);
   const phone = normPhone(ctx.query.phone);
@@ -478,13 +415,6 @@ route('GET', '/api/users', async (ctx) => {
     FROM users u LEFT JOIN donors d ON d.user_id=u.id WHERE u.phone=$1`, [phone]);
   if (!u) throw new HttpError(404, 'No account uses this phone number');
   return u;
-});
-route('POST', '/api/users/:id/reset-password', async (ctx) => {
-  requireAdmin(ctx);
-  const pw = tempPassword();
-  const u = await one('UPDATE users SET password_hash=$1 WHERE id=$2 RETURNING id, full_name, phone', [hashPassword(pw), ctx.params.id]);
-  if (!u) throw new HttpError(404, 'Account not found');
-  return { ...u, temp_password: pw };
 });
 route('PATCH', '/api/users/:id/role', async (ctx) => {
   requireAdmin(ctx);
@@ -866,7 +796,7 @@ async function handle(req) {
     const auth = req.authorization || '';
     if (auth.startsWith('Bearer ')) {
       const p = verifyToken(auth.slice(7));
-      if (p) user = await one('SELECT id, full_name, phone, role, email, address, google_sub, password_hash FROM users WHERE id=$1', [p.sub]);
+      if (p) user = await one('SELECT id, full_name, phone, role, email, address, google_sub FROM users WHERE id=$1', [p.sub]);
     }
     const out = await match.handler({ params, body, query: Object.fromEntries(url.searchParams), user, ip: req.ip });
     return { status: req.method === 'POST' ? 201 : 200, json: out };
@@ -877,17 +807,11 @@ async function handle(req) {
   }
 }
 
-/** Create tables and the staff account. Run once (deploy) – not on every request. */
-async function setup(schemaSql, admin) {
+/** Create tables and mark staff accounts (by Google e-mail). Run once per deploy. */
+async function setup(schemaSql, admins) {
   await db().query(schemaSql);
-  if (admin && admin.phone && admin.password) {
-    const phone = normPhone(admin.phone);
-    const u = await one('SELECT * FROM users WHERE phone=$1', [phone]);
-    if (!u) {
-      await q("INSERT INTO users (full_name, phone, password_hash, role) VALUES ($1,$2,$3,'admin')", [admin.name || 'Blood Bank Admin', phone, hashPassword(admin.password)]);
-      console.log(`Created admin account ${phone}`);
-    } else if (u.role !== 'admin') await q("UPDATE users SET role='admin' WHERE id=$1", [u.id]);
-  }
+  const list = adminEmails(admins);
+  if (list.length) await q("UPDATE users SET role='admin' WHERE lower(email) = ANY($1)", [list]);
 }
 
 module.exports = { handle, setup, runWith, CORS };

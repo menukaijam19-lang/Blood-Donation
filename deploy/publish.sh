@@ -7,10 +7,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${DATABASE_URL:?Set DATABASE_URL to the Neon connection string}"
 SECRETS="$ROOT/SECRETS.txt"
 if [ ! -f "$SECRETS" ]; then
-  { echo "ADMIN_PHONE=9800000000"; echo "ADMIN_PASSWORD=$(openssl rand -base64 12 | tr -d '/+=')"; echo "JWT_SECRET=$(openssl rand -hex 32)"; } > "$SECRETS"
+  { echo "ADMIN_EMAIL="; echo "JWT_SECRET=$(openssl rand -hex 32)"; } > "$SECRETS"
   chmod 600 "$SECRETS"
 fi
 source "$SECRETS"
+ADMIN_EMAIL="${ADMIN_EMAIL:-}" # staff Gmail address(es), comma separated
 
 # Cloudflare: deploy to the client's account (token in .cf-token-client), not whatever wrangler is logged in as.
 if [ -f "$ROOT/.cf-token-client" ]; then
@@ -18,13 +19,14 @@ if [ -f "$ROOT/.cf-token-client" ]; then
   export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-9c820b253257b8c8992413247e766b3c}"
 fi
 
-echo "==> 1/4 Database tables + staff account"
+echo "==> 1/4 Database tables + staff"
 cd "$ROOT/backend"
-DATABASE_URL="$DATABASE_URL" ADMIN_PHONE="$ADMIN_PHONE" ADMIN_PASSWORD="$ADMIN_PASSWORD" node setup-db.js
+DATABASE_URL="$DATABASE_URL" ADMIN_EMAIL="$ADMIN_EMAIL" node setup-db.js
 
 echo "==> 2/4 API on Cloudflare Workers"
 printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL >/dev/null
 printf '%s' "$JWT_SECRET" | npx wrangler secret put JWT_SECRET >/dev/null
+printf '%s' "${ADMIN_EMAIL:- }" | npx wrangler secret put ADMIN_EMAIL >/dev/null
 # Push notifications: Firebase service account key (downloaded from the Firebase console)
 if [ -f "$ROOT/.fcm-service-account.json" ]; then
   npx wrangler secret put FCM_SERVICE_ACCOUNT < "$ROOT/.fcm-service-account.json" >/dev/null && echo "Push notifications: on"
