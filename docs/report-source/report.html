@@ -55,7 +55,7 @@
   .toc .l3 { padding-left: 32pt; font-size: 11pt; }
   .mk { position: absolute; font-size: 4px; line-height: 1; color: #fff; white-space: nowrap; }
   .shots { display: flex; justify-content: space-between; gap: 8pt; }
-  .shots div { width: 19%; text-align: center; font-size: 9pt; }
+  .shots div { width: 15.5%; text-align: center; font-size: 9pt; }
   .shots img { width: 100%; border: 0.6pt solid #999; border-radius: 6pt; }
   .kw { font-style: italic; }
   .sig { margin-top: 40pt; display: flex; justify-content: space-between; }
@@ -124,8 +124,8 @@
   <span class="mk">@@KEY_abs@@</span>
   <h1>Abstract</h1>
   <p>When a patient needs blood, families in Nepal still depend mostly on phone calls, personal contacts and social media posts. These methods are slow, often reach donors whose blood group is not compatible or who donated too recently, and publish donors' phone numbers to everyone. Blood bank stock is usually not visible to the public.</p>
-  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. Users can log in with a phone number and password or with their <b>Google account</b>; a new Google user completes a short profile (name, phone and address) before using the app. The app also has a side navigation drawer and can download and install its own updates.</p>
-  <p>The system was developed using an incremental model in six releases (v1.0 to v1.5). Twelve API test cases on the live system and thirty-five unit test cases of the core rules, the notification sender and Google sign-in passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
+  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. Users log in only with their <b>Google account</b>: a new Google user completes a short profile (name, phone and address) before using the app, and a person who registered earlier with a phone number connects Google to the old account by entering its password once. The app also has a side navigation drawer and can download and install its own updates.</p>
+  <p>The system was developed using an incremental model in seven releases (v1.0 to v1.6). Twelve API test cases on the live system and thirty-nine unit test cases of the core rules, the notification sender and Google sign-in passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
   <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, push notification, Firebase Cloud Messaging, Google sign-in, donor privacy</span></p>
 </section>
 
@@ -213,7 +213,7 @@
     <li>Donor registration, eligibility checking, compatible donor search, blood requests, ask-to-donate with consent, stock management, donation records, user management and CSV export.</li>
     <li>Push notifications in the notification bar when a donor is asked, when a donor answers, and when a donor offers to help on a request.</li>
     <li>A side navigation drawer (hamburger menu) and an in-app update that downloads and installs new versions.</li>
-    <li>Sign-in with Google: new Google users fill in name, phone and address once; existing users can connect Google from their profile.</li>
+    <li>Sign-in with Google only: new users fill in name, phone and address once; users who registered earlier with a phone number connect Google by entering their old password once.</li>
     <li>Works on Android 5.0 and newer; recently viewed screens are cached so the app opens instantly and works on weak connections.</li>
     <li>A public website for downloading the app, with a demo video, installation guide and donor information.</li>
   </ul>
@@ -248,8 +248,8 @@
       <text x="421" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
       <text x="375" y="98">Move to owner's</text><text x="375" y="113">cloud accounts</text><text x="375" y="128">Data migration</text><text x="375" y="143">Old-app redirect</text><text x="375" y="158">Handover guide</text>
       <rect x="489" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c" stroke-width="1.6"/>
-      <text x="542" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 5 (v1.4–1.5)</text>
-      <text x="496" y="98">Push notifications</text><text x="496" y="113">(Firebase)</text><text x="496" y="128">Navigation drawer</text><text x="496" y="143">In-app update</text><text x="496" y="158">with SHA-256 check</text><text x="496" y="173" font-weight="bold">v1.5: Google sign-in</text>
+      <text x="542" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 5 (v1.4–1.6)</text>
+      <text x="496" y="98">Push notifications</text><text x="496" y="113">Navigation drawer</text><text x="496" y="128">In-app update</text><text x="496" y="158" font-weight="bold">v1.5: Google sign-in</text><text x="496" y="173" font-weight="bold">v1.6: Google only</text>
     </g>
     <path d="M111,125 L124,125" stroke="#333" marker-end="url(#a1)"/><path d="M232,125 L245,125" stroke="#333" marker-end="url(#a1)"/><path d="M353,125 L366,125" stroke="#333" marker-end="url(#a1)"/><path d="M474,125 L487,125" stroke="#333" marker-end="url(#a1)"/>
   </svg>
@@ -330,7 +330,7 @@
   <table>
     <thead><tr><th style="width:10%">ID</th><th>Requirement</th><th style="width:18%">User</th></tr></thead>
     <tbody>
-      <tr><td>FR-1</td><td>Register an account with full name, phone number and password; log in and change password.</td><td>All</td></tr>
+      <tr><td>FR-1</td><td>Create an account and log in with a Google account; each account keeps the user's full name, phone number and address.</td><td>All</td></tr>
       <tr><td>FR-2</td><td>Create, edit or delete a donor profile (blood group, gender, date of birth, weight, district, last donation, availability).</td><td>Donor</td></tr>
       <tr><td>FR-3</td><td>Show whether a donor can donate today and the date they can donate again.</td><td>Donor</td></tr>
       <tr><td>FR-4</td><td>Find donors by patient blood group (compatible groups), district and "can donate now".</td><td>User</td></tr>
@@ -340,14 +340,14 @@
       <tr><td>FR-8</td><td>Share a request to WhatsApp, Viber, Facebook and other apps.</td><td>User</td></tr>
       <tr><td>FR-9</td><td>Record donations, add and discard stock lots, and issue units from stock to a request.</td><td>Staff</td></tr>
       <tr><td>FR-10</td><td>View dashboard statistics: donors, eligible donors, open and critical requests, stock by group, units expiring within 7 days.</td><td>All / Staff</td></tr>
-      <tr><td>FR-11</td><td>Manage users: search users, reset forgotten passwords, give or remove staff access.</td><td>Staff</td></tr>
+      <tr><td>FR-11</td><td>Manage users: search users, give a temporary password to an old user who forgot it, give or remove staff access.</td><td>Staff</td></tr>
       <tr><td>FR-12</td><td>Export the donor list as a CSV file for spreadsheets.</td><td>Staff</td></tr>
       <tr><td>FR-13</td><td>Delete own account and personal data.</td><td>All</td></tr>
       <tr><td>FR-14</td><td>Show when a newer version is available, and download and install it from inside the app.</td><td>All</td></tr>
       <tr><td>FR-15</td><td>Send a push notification to the notification bar when a donor is asked to donate, when the donor accepts or declines, and when a donor offers to help on a request; tapping it opens the related screen.</td><td>Donor, User</td></tr>
       <tr><td>FR-16</td><td>Provide a side navigation drawer (hamburger menu) with all main screens, settings and help.</td><td>All</td></tr>
-      <tr><td>FR-17</td><td>Allow login with a Google account. If the Google account is new, ask for full name, phone number and address (district and area) before creating the account; if it is known, log in directly.</td><td>Guest</td></tr>
-      <tr><td>FR-18</td><td>Allow a logged-in user to connect or disconnect a Google account, and a Google-only user to set a password.</td><td>User</td></tr>
+      <tr><td>FR-17</td><td>Allow login with a Google account. If the Google account is new, ask for full name, phone number and address (district and area) before creating the account; if it is known, log in directly. This is the only way to log in.</td><td>Guest</td></tr>
+      <tr><td>FR-18</td><td>Let a user who registered earlier with a phone number and password connect Google to the same account by entering the old password once, keeping the donor profile and history.</td><td>User</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_fr@@ Functional requirements</p>
@@ -364,8 +364,8 @@
       <ellipse cx="392" cy="270" rx="80" ry="15"/><ellipse cx="392" cy="310" rx="80" ry="15"/><ellipse cx="392" cy="350" rx="80" ry="15"/><ellipse cx="392" cy="390" rx="80" ry="15"/><ellipse cx="392" cy="430" rx="80" ry="15"/>
     </g>
     <g font-size="10" text-anchor="middle">
-      <text x="208" y="64">Register account</text><text x="208" y="104">Log in (phone or Google)</text><text x="208" y="154">Find compatible donors</text>
-      <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile / password</text>
+      <text x="208" y="64">Register account</text><text x="208" y="104">Log in with Google</text><text x="208" y="154">Find compatible donors</text>
+      <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile</text>
       <text x="392" y="64">Create donor profile</text><text x="392" y="104">Set availability</text><text x="392" y="144">Accept / decline ask</text><text x="392" y="184">Offer help on request</text><text x="392" y="224">Receive push notification</text>
       <text x="392" y="274">Record donation</text><text x="392" y="314">Manage stock / issue units</text><text x="392" y="354">Manage users</text><text x="392" y="394">Export donor list (CSV)</text><text x="392" y="434">View dashboard</text>
     </g>
@@ -404,7 +404,7 @@
     <thead><tr><th style="width:22%">Quality</th><th>Requirement and how it is met</th></tr></thead>
     <tbody>
       <tr><td>Performance</td><td>API answers within about one second from Nepal. The API is placed in the same cloud region as the database (US East 2), which reduced each request from 3–4 s to under 1 s.</td></tr>
-      <tr><td>Security</td><td>HTTPS only; passwords hashed with scrypt and a random salt; signed tokens valid for 60 days; login locked for 10 minutes after 8 wrong attempts; staff-only routes checked on the server; database secrets kept outside the code.</td></tr>
+      <tr><td>Security</td><td>HTTPS only; Google ID tokens verified on the server; old passwords hashed with scrypt and a random salt; signed tokens valid for 60 days; old-password check locked for 10 minutes after 8 wrong attempts; staff-only routes checked on the server; database secrets kept outside the code.</td></tr>
       <tr><td>Privacy</td><td>Public donor view limited to "First L.", group, district and eligibility; contact shared only after consent; patients' full names and family phone numbers shown only to the request owner, staff and responding donors; users can delete their own data.</td></tr>
       <tr><td>Usability</td><td>Bottom tabs plus a side navigation drawer, plain-language error messages, large tap targets and one-tap call and share.</td></tr>
       <tr><td>Availability</td><td>Serverless hosting with no single server to fail; the app caches recent screens to work on weak connections.</td></tr>
@@ -419,7 +419,7 @@
   <h3>3.2.1 Technical Feasibility</h3>
   <p>All technologies used (Flutter, Dart, JavaScript, PostgreSQL) are open source, well documented and widely used. Development needs only a laptop with the Flutter SDK, Node.js and the Android SDK. The hosting services provide command-line deployment, so the project is technically feasible.</p>
   <h3>3.2.2 Operational Feasibility</h3>
-  <p>Most people in Nepal use Android smartphones, and the app needs only a phone number and a password to start. Staff do their work from the same app, so no separate computer system or training on new hardware is required.</p>
+  <p>Most people in Nepal use Android smartphones, and the app needs only a Google account, which almost every Android phone already has, and a phone number to start. Staff do their work from the same app, so no separate computer system or training on new hardware is required.</p>
   <h3>3.2.3 Economic Feasibility</h3>
   <p>Development tools are free. Cloudflare Workers' free plan allows 100,000 requests per day, and Neon offers a free PostgreSQL tier, which is enough for a single blood bank. Firebase Cloud Messaging is free with no message limit. The app is distributed as an APK from the project's website, so there is no app store fee. A custom domain name is optional, at roughly Rs 1,500 per year.</p>
   <h3>3.2.4 Schedule Feasibility</h3>
@@ -610,7 +610,7 @@
       <path d="M510,320 L440,320" marker-end="url(#a3)"/>
     </g>
     <g font-size="8.5" fill="#222">
-      <text x="40" y="118">phone, password /</text><text x="60" y="130">token</text>
+      <text x="40" y="118">Google ID token /</text><text x="60" y="130">token</text>
       <text x="92" y="180">group, district</text><text x="92" y="200">masked list</text>
       <text x="50" y="262">request details</text>
       <text x="190" y="275">ask / donor contact after accept</text>
@@ -623,7 +623,7 @@
   </svg>
   </figure>
   <p class="cap">@@FIG_dfd1@@ Level 1 DFD</p>
-  <p>In the Level 1 DFD, process 1.0 checks login details against D1. Process 2.0 lets a donor maintain their profile in D2. Process 3.0 reads compatible, available donors from D2 and returns a masked list. Process 4.0 stores requests in D3. Process 5.0 stores asks in D4, sends push notifications to the donor and the requester through Firebase Cloud Messaging (using the phone tokens kept with D1), and returns contact details only after acceptance. Process 6.0 lets staff record donations and stock in D5 and updates the request status in D3.</p>
+  <p>In the Level 1 DFD, process 1.0 checks the Google ID token and finds the user in D1. Process 2.0 lets a donor maintain their profile in D2. Process 3.0 reads compatible, available donors from D2 and returns a masked list. Process 4.0 stores requests in D3. Process 5.0 stores asks in D4, sends push notifications to the donor and the requester through Firebase Cloud Messaging (using the phone tokens kept with D1), and returns contact details only after acceptance. Process 6.0 lets staff record donations and stock in D5 and updates the request status in D3.</p>
 </section>
 
 <!-- ======================= CHAPTER 4 ======================= -->
@@ -771,14 +771,14 @@
 
   <h3>4.4.5 Authentication and Abuse Protection</h3>
   <ul>
-    <li><b>Password storage:</b> <code>scrypt(password, random 16-byte salt)</code>, stored as <code>scrypt$salt$hash</code>, compared in constant time.</li>
+    <li><b>Password storage (accounts made before v1.6):</b> <code>scrypt(password, random 16-byte salt)</code>, stored as <code>scrypt$salt$hash</code>, compared in constant time.</li>
     <li><b>Token:</b> a JWT signed with HMAC-SHA256 using a server secret, containing the user id, role and an expiry 60 days ahead. The signature is verified with a constant-time comparison on every request.</li>
-    <li><b>Login throttling:</b> after 8 wrong attempts for the same IP address and phone number, login is blocked for 10 minutes.</li>
+    <li><b>Password throttling:</b> after 8 wrong old-password attempts for the same IP address and phone number, the check is blocked for 10 minutes.</li>
     <li><b>Ask limit:</b> a user can send at most 15 asks per day, and cannot ask a donor again within 3 days of being declined.</li>
   </ul>
 
   <h3>4.4.6 Google Sign-In</h3>
-  <p>Google sign-in is added next to phone and password login. The steps are:</p>
+  <p>From version 1.6, Google sign-in is the only way to log in; the login screen has just one button, <i>Continue with Google</i>. The steps are:</p>
   <ol>
     <li>The user taps <i>Continue with Google</i>. The <code>google_sign_in</code> package shows the phone's Google account picker and returns an ID token issued for the app's web client ID.</li>
     <li>The app sends the token to <code>POST /api/auth/google</code>. The server downloads Google's public keys (cached for one hour), checks the RS256 signature, the issuer, the audience, the expiry and that the e-mail is verified.</li>
@@ -786,7 +786,7 @@
     <li>If not, it returns a short <i>sign-up token</i> (valid for 30 minutes) together with the Google name and e-mail. The sign-up token is signed with a different key from login tokens, so it cannot be used to log in.</li>
     <li>The app opens <i>Complete your profile</i>, where the user confirms the name and enters the phone number, district and area. <code>POST /api/auth/google/complete</code> creates the account with no password and logs the user in.</li>
   </ol>
-  <p>A phone number that already has an account is refused at step 5, because anyone could type another person's number; the owner instead logs in with the password and connects Google from the profile (<code>POST /api/me/google</code>). A Google-only user can set a password later, and Google can be disconnected only when a password exists, so a user can never lock themselves out.</p>
+  <p>If the phone number at step 5 already belongs to an account, Google is not attached to it straight away, because anyone could type another person's number. If that account is already connected to a different Google account, the request is refused. Otherwise the server answers with the code <i>phone_exists</i> and the app shows a field for the old account's password. When the password is right, the Google ID is saved on the same account, so the donor profile, requests and history stay, and the user is logged in. From then on that user logs in with Google only. Someone who forgot the old password asks staff for a temporary password (Admin → Users) and enters it here once.</p>
 
   <figure>
   <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
@@ -799,7 +799,7 @@
       <rect x="430" y="141" width="150" height="28" fill="#e7f2e7"/>
       <rect x="215" y="196" width="170" height="28"/>
       <polygon points="300,236 380,256 300,276 220,256"/>
-      <rect x="20" y="242" width="150" height="28" fill="#f4e6e6"/>
+      <rect x="20" y="242" width="150" height="28" fill="#fff6e0"/>
       <rect x="430" y="242" width="150" height="28" fill="#e7f2e7"/>
     </g>
     <g text-anchor="middle">
@@ -810,7 +810,7 @@
       <text x="505" y="159">Log in (token)</text>
       <text x="300" y="208">Complete profile: name, phone,</text><text x="300" y="219">district, area</text>
       <text x="300" y="259">phone already used?</text>
-      <text x="95" y="253">Refuse: log in with password,</text><text x="95" y="264">then connect Google</text>
+      <text x="95" y="253">Ask old password; if right,</text><text x="95" y="264">connect Google, log in</text>
       <text x="505" y="253">Create account,</text><text x="505" y="264">log in</text>
     </g>
     <g stroke="#333" fill="none" marker-end="url(#g1)">
@@ -902,6 +902,7 @@
   <h2>4.6 Interface Design</h2>
   <p>The app uses a bottom navigation bar with tabs for Home, Find, Requests and Profile, plus an Admin tab for staff. A hamburger button (☰) at the top opens a <b>navigation drawer</b> that slides in from the side with the user's name and phone, all main screens, notification settings, help, the update button and log out. The design uses a white and light-grey background with one deep red brand colour, simple cards with thin borders, and pills to show blood group, eligibility, urgency and status. Key screens are shown below.</p>
   <div class="shots">
+    <div><img src="login.png"><br>Login (Google only)</div>
     <div><img src="home.png"><br>Home</div>
     <div><img src="drawer.png"><br>Navigation drawer</div>
     <div><img src="find.png"><br>Find donors</div>
@@ -912,16 +913,16 @@
   <table>
     <thead><tr><th style="width:26%">Screen (class)</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td>CompleteProfileScreen</td><td>After a first Google sign-in: name, phone, district and area.</td></tr>
-      <tr><td>AuthScreen</td><td>Log in or create an account.</td></tr>
+      <tr><td>CompleteProfileScreen</td><td>After a first Google sign-in: name, phone, district and area; asks for the old password when the phone already has an account.</td></tr>
+      <tr><td>AuthScreen</td><td>Login screen with only the <i>Continue with Google</i> button.</td></tr>
       <tr><td>HomeShell</td><td>Top bar with the menu button, bottom navigation with the tabs, and opening screens from tapped notifications.</td></tr>
       <tr><td>AppDrawer</td><td>Navigation drawer: profile header, menu, notifications, help, update and log out.</td></tr>
       <tr><td>HomeTab</td><td>Dashboard: stock by group, open and critical requests, the user's donor status.</td></tr>
       <tr><td>FindTab</td><td>Search donors by patient group, district and "can donate now"; ask a donor.</td></tr>
       <tr><td>RequestsTab / RequestDetailScreen</td><td>List and filter requests ("all", "for me"); see progress, offers and share; staff issue units.</td></tr>
       <tr><td>AsksScreen</td><td>Incoming asks (accept or decline) and sent asks with their status.</td></tr>
-      <tr><td>ProfileTab / AppUpdateCard</td><td>Donor profile, availability, eligibility, password, delete account; app update card with the Update button.</td></tr>
-      <tr><td>AdminTab</td><td>Staff tools: stock, donations, users (reset password, role), CSV export.</td></tr>
+      <tr><td>ProfileTab / AppUpdateCard</td><td>Donor profile, availability, eligibility, Google connection, delete account; app update card with the Update button.</td></tr>
+      <tr><td>AdminTab</td><td>Staff tools: stock, donations, users (temporary password, role), CSV export.</td></tr>
       <tr><td>DonorFormScreen / RequestFormScreen</td><td>Forms with validation for donor profiles and blood requests.</td></tr>
     </tbody>
   </table>
@@ -989,7 +990,7 @@
       <tr><td>Mobile app</td><td>Flutter, Dart</td><td>One code base, fast native performance, rich Material widgets; can later target iOS.</td></tr>
       <tr><td>App packages</td><td>http, shared_preferences, url_launcher, share_plus</td><td>API calls; saving the login and cached screens; opening the dialler; sharing to social apps.</td></tr>
       <tr><td>Notifications</td><td>Firebase Cloud Messaging (HTTP v1); firebase_messaging, flutter_local_notifications</td><td>Free, reliable delivery to the notification bar even when the app is closed; local notifications show messages while the app is open.</td></tr>
-      <tr><td>Google sign-in</td><td>google_sign_in (Android Credential Manager), Google ID token checked on the server with Web Crypto</td><td>Quick sign-up without a new password; the server verifies tokens itself, no extra service needed.</td></tr>
+      <tr><td>Google sign-in</td><td>google_sign_in (Android Credential Manager), Google ID token checked on the server with Web Crypto</td><td>One-tap login without a password to remember; the server verifies tokens itself, no extra service needed.</td></tr>
       <tr><td>In-app update</td><td>ota_update, SHA-256 checksum</td><td>Downloads the new APK inside the app and opens Android's installer; the checksum refuses damaged files.</td></tr>
       <tr><td>Backend API</td><td>JavaScript (Node.js-compatible) on Cloudflare Workers</td><td>Serverless with no server to manage, free tier, global network, placement next to the database.</td></tr>
       <tr><td>Database driver</td><td>node-postgres (<code>pg</code>)</td><td>Standard PostgreSQL client with parameterised queries (protects against SQL injection).</td></tr>
@@ -1004,23 +1005,23 @@
 <pre class="tree">bloodbank/
 ├── app/                   Flutter Android app
 │   ├── lib/main.dart      entry, theme, login gate             69 lines
-│   ├── lib/api.dart       Session: API calls, token, cache    289 lines
-│   ├── lib/google_login.dart  Google sign-in, profile form    207 lines
+│   ├── lib/api.dart       Session: API calls, token, cache    281 lines
+│   ├── lib/google_login.dart  Google sign-in, profile form    236 lines
 │   ├── lib/push.dart      push notifications (Firebase)       145 lines
 │   ├── lib/update.dart    in-app update, update card          245 lines
-│   ├── lib/screens.dart   screens + navigation drawer       3,054 lines
+│   ├── lib/screens.dart   screens + navigation drawer       2,848 lines
 │   ├── lib/forms.dart     donor and request forms             814 lines
 │   ├── lib/widgets.dart   cards, pills, stock grid, loader  1,012 lines
 │   └── pubspec.yaml       app version and packages
 ├── backend/               REST API
-│   ├── core.js            routes, rules, auth, privacy, push  883 lines
+│   ├── core.js            routes, rules, auth, privacy, push  893 lines
 │   ├── worker.js          Cloudflare Worker entry              28 lines
 │   ├── server.js          local Node.js server                 48 lines
 │   ├── setup-db.js        creates tables + staff account       11 lines
 │   ├── schema.sql         database schema                     127 lines
 │   └── wrangler.jsonc     Worker configuration
 ├── website/               download site: index.html, img, video, downloads
-├── deploy/publish.sh      one-command release                  59 lines
+├── deploy/publish.sh      one-command release                  58 lines
 ├── legacy-web/            first prototype (single-page web version)
 └── HANDOVER.md            owner's guide</pre>
   <p class="codecap">@@FIG_tree@@ Source code structure (about 7,400 lines in total)</p>
@@ -1042,6 +1043,7 @@
     <li><b>Increment 4.</b> The database was copied with <code>pg_dump</code> and <code>pg_restore</code> to the owner's Neon account and the Workers were deployed to the owner's Cloudflare account (v1.3). The old addresses keep working and point users to the update.</li>
     <li><b>Increment 5.</b> At the client's request, push notifications were added: a <i>push_tokens</i> table and two routes on the server, the FCM sender with a signed service-account JWT, and <code>push.dart</code> in the app (Firebase, notification channel, permission, tap handling). The navigation drawer and the in-app updater (<code>update.dart</code>) were added in the same release (v1.4).</li>
     <li><b>Increment 6.</b> The client asked for Google login. Google sign-in was enabled in Firebase and the app's signing key was registered. The server got Google ID token checking, the sign-up token and four routes, and the <i>users</i> table got <i>google_sub</i>, <i>email</i> and <i>address</i> columns with <i>password_hash</i> made optional. The app got <code>google_login.dart</code> with the Google button and the <i>Complete your profile</i> screen, and the profile got <i>Connect Google</i> and <i>Set a password</i> (v1.5).</li>
+    <li><b>Increment 7.</b> The client asked to remove the old phone-and-password login. The login screen now has only <i>Continue with Google</i>. When a phone number on <i>Complete your profile</i> already has an account, the server answers <i>phone_exists</i> and the app asks for that account's password once, then links Google to it. Change password and Disconnect Google were removed from the profile. The old login and register routes are kept only so that phones still on an older version keep working until they update (v1.6).</li>
   </ol>
 
   <h3>5.1.5 Implementation of Main Modules</h3>
@@ -1114,12 +1116,16 @@
       <tr><td>U27</td><td>Complete profile with phone "abc"</td><td>400, phone looks wrong</td><td>400</td><td>Pass</td></tr>
       <tr><td>U28</td><td>Complete profile with valid details</td><td>Logged in, google = true, no password</td><td>As expected</td><td>Pass</td></tr>
       <tr><td>U29</td><td>Same Google account again</td><td>Logged in directly</td><td>Token returned</td><td>Pass</td></tr>
-      <tr><td>U30</td><td>New Google account with a phone already registered</td><td>409, refused</td><td>409</td><td>Pass</td></tr>
+      <tr><td>U30</td><td>New Google account with a phone already registered, no password</td><td>409, code phone_exists</td><td>409 phone_exists</td><td>Pass</td></tr>
       <tr><td>U31</td><td>Token signed with a different key (forged)</td><td>401</td><td>401</td><td>Pass</td></tr>
       <tr><td>U32</td><td>Token issued for another app (wrong audience)</td><td>401</td><td>401</td><td>Pass</td></tr>
       <tr><td>U33</td><td>Expired token</td><td>401</td><td>401</td><td>Pass</td></tr>
       <tr><td>U34</td><td>Google e-mail not verified</td><td>401</td><td>401</td><td>Pass</td></tr>
       <tr><td>U35</td><td>Changed sign-up token</td><td>401</td><td>401</td><td>Pass</td></tr>
+      <tr><td>U36</td><td>Phone of an account already connected to another Google account</td><td>409, refused</td><td>409</td><td>Pass</td></tr>
+      <tr><td>U37</td><td>Phone of an old account, wrong old password</td><td>401, code phone_exists</td><td>401 phone_exists</td><td>Pass</td></tr>
+      <tr><td>U38</td><td>Phone of an old account, right old password</td><td>Same account id, google = true</td><td>As expected</td><td>Pass</td></tr>
+      <tr><td>U39</td><td>That Google account logs in again</td><td>Logged in directly to the old account</td><td>Token returned</td><td>Pass</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_unit@@ Unit test cases</p>
@@ -1144,14 +1150,14 @@
     </tbody>
   </table>
   <p class="cap">@@TAB_api_test@@ API test cases on the live system</p>
-  <p>Staff login on the deployed system was also verified after the data migration to the owner's accounts, and the row counts of all eight tables matched between the old and new databases.</p>
+  <p>Tests A6 to A9 use the old login and register routes, which are kept on the server for phones that have not updated to version 1.6 yet. Staff login on the deployed system was also verified after the data migration to the owner's accounts, and the row counts of all eight tables matched between the old and new databases.</p>
 
   <h3>5.2.3 Functional (User Acceptance) Testing</h3>
-  <p>The following end-to-end tests are carried out on Android phones with the released app. The navigation drawer was also checked in a browser preview of the app, where it opened from the menu button and each tapped item opened its screen.</p>
+  <p>The following end-to-end tests are carried out on Android phones with the released app. The navigation drawer and the Google-only login screen were also checked in a browser preview of the app.</p>
   <table>
     <thead><tr><th style="width:7%">ID</th><th>Test scenario</th><th style="width:38%">Expected result</th><th style="width:10%">Result</th></tr></thead>
     <tbody>
-      <tr><td>F1</td><td>Register with name, phone and password</td><td>Account created, home screen opens</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F1</td><td>Open the app while logged out</td><td>Login screen shows only <i>Continue with Google</i></td><td class="ph">&nbsp;</td></tr>
       <tr><td>F2</td><td>Create donor profile with last donation 30 days ago</td><td>Profile shows "Can donate again from" date</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F3</td><td>Find donors for an A+ patient</td><td>Only A+, A−, O+, O− donors with masked names</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F4</td><td>Post an urgent request</td><td>Request appears in the list with "Urgent"</td><td class="ph">&nbsp;</td></tr>
@@ -1159,7 +1165,7 @@
       <tr><td>F6</td><td>Donor declines; ask again</td><td>"This donor is not available" message</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F7</td><td>Share a request</td><td>Share sheet opens with group, hospital and link</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F8</td><td>Staff: add stock and issue to a request</td><td>Stock decreases; request becomes Fulfilled or Partially fulfilled</td><td class="ph">&nbsp;</td></tr>
-      <tr><td>F9</td><td>Staff: reset a user's password</td><td>Temporary password shown; user can log in with it</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F9</td><td>Staff: reset a user's password</td><td>Temporary password shown; the user can connect Google with it</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F10</td><td>Turn off internet and open the app</td><td>Last loaded screens are still shown</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F11</td><td>Install an older version</td><td>Update banner shows the new version</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F12</td><td>Delete account</td><td>User is logged out; account and donor profile removed</td><td class="ph">&nbsp;</td></tr>
@@ -1171,8 +1177,8 @@
       <tr><td>F18</td><td>Profile → App update → Update (when a newer version exists)</td><td>Download progress, then Android's installer; app stays logged in</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F19</td><td>Continue with Google using a new Gmail account</td><td>Complete your profile opens with the name filled in; after saving, the user is logged in</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F20</td><td>Log out and continue with the same Google account</td><td>Logged in directly, no form</td><td class="ph">&nbsp;</td></tr>
-      <tr><td>F21</td><td>New Google account with a phone number already registered</td><td>Message: log in with password, then connect Google</td><td class="ph">&nbsp;</td></tr>
-      <tr><td>F22</td><td>Profile → Connect Google, then log in with Google</td><td>Google connected; next Google login opens the same account</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F21</td><td>Continue with Google and enter the phone number of an old account with its password</td><td>The old account opens with its donor profile; Profile shows "Google connected"</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F22</td><td>Same as F21 with a wrong password</td><td>Message that the password is wrong; nothing is changed</td><td class="ph">&nbsp;</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_uat@@ Functional test cases</p>
@@ -1185,7 +1191,7 @@
   <p class="chap-no">CHAPTER 6</p>
   <h1>Conclusion and Future Recommendations</h1>
   <h2>6.1 Conclusion</h2>
-  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Donors are notified instantly in the notification bar when someone needs their blood, which shortens the time to reach a donor, and new users can join in seconds with their Google account.</p>
+  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Donors are notified instantly in the notification bar when someone needs their blood, which shortens the time to reach a donor, and everyone logs in with their Google account, with no password to remember.</p>
   <p>Building the project gave practical experience of the full software development life cycle, from requirement analysis and database design to mobile development, REST API design, security, serverless deployment and data migration. Placing the API next to the database, caching screens on the phone and automating the release in one script were important for making the system fast and easy to maintain. The privacy redesign in version 1.2 showed the value of the incremental model: user feedback after the first release led to a major improvement that would have been costly to add at the end.</p>
   <h2>6.2 Future Recommendations</h2>
   <ul>
@@ -1333,6 +1339,7 @@ flutter run --dart-define=API_URL=https://bloodbank-api.&lt;subdomain&gt;.worker
       <tr><td>Slow API (3–4 seconds)</td><td>Keep <code>"placement": { "region": "aws:us-east-2" }</code> in <code>backend/wrangler.jsonc</code>, the same region as the database.</td></tr>
       <tr><td>No notifications arrive</td><td>Check: notifications allowed for the app (☰ → Notifications), <code>google-services.json</code> was present at build time, the Worker has the FCM_SERVICE_ACCOUNT secret, and the phone has Google Play services and internet.</td></tr>
       <tr><td>Google sign-in fails at once</td><td>The release key's SHA-1 is not added in Firebase, or the app was signed with another key. Add the fingerprint and rebuild with the right key.</td></tr>
+      <tr><td>An old user forgot the password when connecting Google</td><td>Staff open Admin → Users, give a temporary password, and the user types it once on <i>Complete your profile</i>.</td></tr>
       <tr><td>"Install unknown apps" message during update</td><td>Allow it for Blood Bank once in Android settings, then tap Update again.</td></tr>
       <tr><td>Build fails for x64</td><td>Build with <code>--target-platform android-arm,android-arm64</code>, as in <code>publish.sh</code>.</td></tr>
     </tbody>
