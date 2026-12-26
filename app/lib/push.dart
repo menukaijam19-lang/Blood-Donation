@@ -19,7 +19,8 @@ class Push extends ChangeNotifier {
   static const _channel = AndroidNotificationChannel(
     'blood_alerts',
     'Blood asks and requests',
-    description: 'Blood needed near you, asks, offers and donation confirmations',
+    description:
+        'Blood needed near you, asks, offers and donation confirmations',
     importance: Importance.high,
   );
 
@@ -36,8 +37,24 @@ class Push extends ChangeNotifier {
     try {
       await Firebase.initializeApp().timeout(const Duration(seconds: 5));
     } catch (_) {
-      return; // no google-services.json
+      // slow first start (or no google-services.json); register() tries again
+      return;
     }
+    await _setup();
+  }
+
+  bool _settingUp = false;
+  Future<void> _setup() async {
+    if (available || _settingUp) return;
+    _settingUp = true;
+    try {
+      await _setupHandlers();
+    } finally {
+      _settingUp = false;
+    }
+  }
+
+  Future<void> _setupHandlers() async {
     FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
     await _local.initialize(
       settings: const InitializationSettings(
@@ -100,7 +117,14 @@ class Push extends ChangeNotifier {
   }
 
   Future<bool> register() async {
-    if (!available || !Session.I.loggedIn) return false;
+    if (!Session.I.loggedIn) return false;
+    if (!available) {
+      try {
+        await Firebase.initializeApp().timeout(const Duration(seconds: 20));
+        await _setup();
+      } catch (_) {}
+    }
+    if (!available) return false;
     try {
       final st = await FirebaseMessaging.instance.requestPermission();
       notifyListeners();

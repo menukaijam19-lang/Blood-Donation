@@ -22,7 +22,7 @@ const String siteUrl = String.fromEnvironment(
 );
 const String appVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.7.0',
+  defaultValue: '1.7.1',
 );
 
 /// True if version [a] is newer than [b] ('1.2.0' > '1.1.9').

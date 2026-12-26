@@ -220,7 +220,12 @@ List<ShellTab> shellTabs() {
     },
     profile,
     if (s.isAdmin)
-      const ShellTab('bank', 'Bank', Icons.inventory_2_outlined, Icons.inventory_2),
+      const ShellTab(
+        'bank',
+        'Bank',
+        Icons.inventory_2_outlined,
+        Icons.inventory_2,
+      ),
   ];
 }
 
@@ -260,6 +265,8 @@ class _HomeShellState extends State<HomeShell> {
 
   void _openFromNotification(Map<String, dynamic> data) {
     if (!mounted) return;
+    // close screens opened by earlier notifications so old copies don't pile up
+    Navigator.of(context).popUntil((r) => r.isFirst);
     switch (data['type']) {
       case 'ask':
         openAsks();
@@ -1052,6 +1059,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       refresh();
     } catch (e) {
       if (mounted) showMsg(context, e, error: true);
+      refresh(); // the screen may be out of date
     }
   }
 
@@ -2443,7 +2451,10 @@ class _AdminTabState extends State<AdminTab> {
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 onSelectionChanged: (x) => setState(() => view = x.first),
               ),
