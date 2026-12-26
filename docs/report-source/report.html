@@ -56,7 +56,7 @@
   .mk { position: absolute; font-size: 4px; line-height: 1; color: #fff; white-space: nowrap; }
   .shots { display: flex; justify-content: space-between; gap: 8pt; }
   .shots div { width: 15.5%; text-align: center; font-size: 9pt; }
-  .shots img { width: 100%; border: 0.6pt solid #999; border-radius: 6pt; }
+  .shots img { width: 100%; aspect-ratio: 400 / 860; object-fit: cover; object-position: top; border: 0.6pt solid #999; border-radius: 6pt; }
   .kw { font-style: italic; }
   .sig { margin-top: 40pt; display: flex; justify-content: space-between; }
   .sig div { width: 45%; border-top: 0.6pt solid #000; padding-top: 3pt; text-align: center; font-size: 11pt; }
@@ -124,9 +124,9 @@
   <span class="mk">@@KEY_abs@@</span>
   <h1>Abstract</h1>
   <p>When a patient needs blood, families in Nepal still depend mostly on phone calls, personal contacts and social media posts. These methods are slow, often reach donors whose blood group is not compatible or who donated too recently, and publish donors' phone numbers to everyone. Blood bank stock is usually not visible to the public.</p>
-  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. Users log in only with their <b>Google account</b>: a new Google user completes a short profile (name, phone and address) before using the app, and staff accounts are chosen by their Google e-mail address, so the system stores no passwords at all. The app also has a side navigation drawer and can download and install its own updates.</p>
-  <p>The system was developed using an incremental model in seven releases (v1.0 to v1.6). Twelve API test cases on the live system and thirty-nine unit test cases of the core rules, the notification sender and Google sign-in passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
-  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, push notification, Firebase Cloud Messaging, Google sign-in, donor privacy</span></p>
+  <p>This project, <b>Blood Bank</b>, is a mobile blood donation and management system that connects voluntary donors, people who need blood, and blood bank staff on one secure, shared database. It consists of an Android application built with <b>Flutter (Dart)</b>, a REST API written in <b>JavaScript</b> and hosted on <b>Cloudflare Workers</b>, a <b>PostgreSQL</b> database hosted on <b>Neon</b>, and a download website. Users can register as donors, find donors who are both <i>compatible</i> (based on ABO and Rh blood group rules) and <i>eligible</i> today (based on age, weight and the gap since their last donation), post blood requests, and share them to social apps. Privacy is built in: other users see only a donor's first name and initial, blood group and district, and a phone number is shared only after the donor accepts an "ask to donate". Staff can record donations, manage stock with 35-day expiry, issue units using a first-expiry-first-out rule that keeps O-negative blood for last, manage users and export the donor list. When someone asks a donor for blood, the donor receives a <b>push notification</b> in the phone's notification bar through <b>Firebase Cloud Messaging</b>, even when the app is closed. When a family posts a request, the system <b>automatically alerts every matching donor</b> nearby (compatible group, eligible today, available), and Critical requests reach donors in all districts. A donation for a request is counted only when <b>both the family and the donor confirm it</b>, so the system knows who actually donated; the donor is then paused for the required gap. Each user chooses whether they use the app to <i>find blood</i>, to <i>donate</i>, or both, and gets screens made for that role, while staff see separate lists of patients, donors and donations. Users log in only with their <b>Google account</b>: a new Google user completes a short profile (name, phone and address) before using the app, and staff accounts are chosen by their Google e-mail address, so the system stores no passwords at all. The app also has a side navigation drawer and can download and install its own updates.</p>
+  <p>The system was developed using an incremental model in eight releases (v1.0 to v1.7). Seventeen API test cases on the live system, thirty-nine unit test cases of the core rules, the notification sender and Google sign-in, and thirty-three integration test cases of the alert and donation-tracking features on a real PostgreSQL database passed. The system runs at no hosting cost on serverless free tiers and answers requests from Nepal in about one second.</p>
+  <p><b>Keywords:</b> <span class="kw">blood donation, blood bank management, Flutter, REST API, PostgreSQL, serverless, Cloudflare Workers, push notification, Firebase Cloud Messaging, Google sign-in, donor privacy, donation tracking</span></p>
 </section>
 
 <section class="front">
@@ -182,7 +182,7 @@
 
   <h2>1.1 Introduction</h2>
   <p>Blood cannot be manufactured; it can only come from donors. Hospitals and blood banks depend on voluntary donors, and when the right blood group is not in stock, the patient's family has to find a donor themselves, often within hours. In practice this search happens through phone calls, relatives and posts on social media, which spread a request widely but do not check whether a donor can safely give blood to that patient.</p>
-  <p><b>Blood Bank</b> is a mobile blood donation and management system that brings donors, people who need blood and blood bank staff together in one Android application backed by a central database. Donors register their blood group, district, weight and last donation date. The system then knows which donors are compatible with a patient and which of them are eligible to donate today. Families post requests and ask suitable donors directly; the donor gets a notification on their phone and decides whether to share their contact details. Staff use the same application to record donations, keep track of stock and its expiry, and issue units to requests.</p>
+  <p><b>Blood Bank</b> is a mobile blood donation and management system that brings donors, people who need blood and blood bank staff together in one Android application backed by a central database. Donors register their blood group, district, weight and last donation date. The system then knows which donors are compatible with a patient and which of them are eligible to donate today. When a family posts a request, every suitable donor nearby gets an alert on their phone at once and can offer to help; families can also ask a donor directly, and the donor decides whether to share their contact details. After the blood is given, the family and the donor both confirm the donation in the app, so the request's progress and the donor's history are always correct. Staff use the same application to record donations, keep track of stock and its expiry, and issue units to requests.</p>
 
   <h2>1.2 Problem Statement</h2>
   <p>The current way of finding blood has the following problems:</p>
@@ -192,6 +192,7 @@
     <li><b>Donor privacy is not protected.</b> Donor lists and social media posts expose full names and phone numbers to anyone, which leads to unwanted calls and discourages people from registering.</li>
     <li><b>Stock is not visible.</b> The public and even staff cannot quickly see how many units of each group are available and which units will expire soon, so blood can expire unused.</li>
     <li><b>Manual records.</b> Donation history and requests are kept on paper or spreadsheets, which makes it hard to know when a donor can give again or whether a request has been fulfilled.</li>
+    <li><b>No proof that a donor actually donated.</b> A donor may promise to come but not arrive, and nobody records who really gave blood for which patient.</li>
   </ol>
 
   <h2>1.3 Objectives</h2>
@@ -203,13 +204,17 @@
     <li>To provide blood bank staff with tools to record donations, manage stock with expiry dates, issue units safely and manage users.</li>
     <li>To notify donors instantly through push notifications in the phone's notification bar when someone asks them for blood.</li>
     <li>To make joining easier by allowing sign-in with a Google account.</li>
+    <li>To alert every compatible and eligible donor near the hospital automatically as soon as a blood request is posted.</li>
+    <li>To track whether a donor actually donated, with confirmation from both the patient's family and the donor.</li>
+    <li>To keep patients and donors separate, so each user sees only the screens for the way they use the app.</li>
   </ol>
 
   <h2>1.4 Scope and Limitations</h2>
   <h3>1.4.1 Scope</h3>
   <ul>
     <li>Covers all 77 districts of Nepal and all eight ABO/Rh blood groups (A+, A−, B+, B−, AB+, AB−, O+, O−).</li>
-    <li>Three types of users: general users (people who need blood), donors and blood bank staff (administrators).</li>
+    <li>Three types of users: people who need blood (patients' families), donors and blood bank staff (administrators). A user chooses <i>I need blood</i>, <i>I want to donate</i> or <i>Both</i>, and can change it later.</li>
+    <li>Automatic alerts to matching donors when a request is posted, and donation tracking confirmed by the family and the donor.</li>
     <li>Donor registration, eligibility checking, compatible donor search, blood requests, ask-to-donate with consent, stock management, donation records, user management and CSV export.</li>
     <li>Push notifications in the notification bar when a donor is asked, when a donor answers, and when a donor offers to help on a request.</li>
     <li>A side navigation drawer (hamburger menu) and an in-app update that downloads and installs new versions.</li>
@@ -228,30 +233,33 @@
   </ul>
 
   <h2>1.5 Development Methodology</h2>
-  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy, push notifications and Google sign-in, came from the client after the first releases.</p>
+  <p>The project followed the <b>incremental model</b> of software development. The whole system was planned first, then built and released in small increments. Each increment went through analysis, design, implementation, testing and deployment, and feedback from each release was used in the next one. This model suited the project because a working version was needed early, and new requirements, such as stronger privacy, push notifications, Google sign-in, automatic donor alerts and donation tracking, came from the client after the first releases.</p>
   <figure>
   <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
-    <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
     <rect x="5" y="10" width="590" height="30" fill="#f3f3f3" stroke="#555"/>
     <text x="300" y="30" font-size="12" text-anchor="middle" font-weight="bold">Overall planning: requirements, architecture and database design</text>
-    <g font-size="9.5">
-      <rect x="5" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="58" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 1 (v1.0)</text>
-      <text x="12" y="98">Accounts, login</text><text x="12" y="113">Donor profiles</text><text x="12" y="128">Find donors</text><text x="12" y="143">Blood requests</text><text x="12" y="158">Stock, donations</text><text x="12" y="173">Download website</text>
-      <rect x="126" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="179" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 2 (v1.1)</text>
-      <text x="133" y="98">Offline cache</text><text x="133" y="113">Update banner</text><text x="133" y="128">Share requests</text><text x="133" y="143">Staff tools, CSV</text><text x="133" y="158">All 77 districts</text><text x="133" y="173">Delete account</text>
-      <rect x="247" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="300" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 3 (v1.2)</text>
-      <text x="254" y="98">Privacy by design</text><text x="254" y="113">Masked names</text><text x="254" y="128">Ask to donate</text><text x="254" y="143">Accept / decline</text><text x="254" y="158">Private contacts</text><text x="254" y="173">Demo video</text>
-      <rect x="368" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
-      <text x="421" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
-      <text x="375" y="98">Move to owner's</text><text x="375" y="113">cloud accounts</text><text x="375" y="128">Data migration</text><text x="375" y="143">Old-app redirect</text><text x="375" y="158">Handover guide</text>
-      <rect x="489" y="60" width="106" height="130" rx="4" fill="#fff" stroke="#8a1c1c" stroke-width="1.6"/>
-      <text x="542" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 5 (v1.4–1.6)</text>
-      <text x="496" y="98">Push notifications</text><text x="496" y="113">Navigation drawer</text><text x="496" y="128">In-app update</text><text x="496" y="158" font-weight="bold">v1.5: Google sign-in</text><text x="496" y="173" font-weight="bold">v1.6: Google only</text>
+    <g font-size="8.6">
+      <rect x="5" y="60" width="90" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="50" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 1 (v1.0)</text>
+      <text x="10" y="98">Accounts, login</text><text x="10" y="113">Donor profiles</text><text x="10" y="128">Find donors</text><text x="10" y="143">Blood requests</text><text x="10" y="158">Stock, donations</text><text x="10" y="173">Download website</text>
+      <rect x="104" y="60" width="90" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="149" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 2 (v1.1)</text>
+      <text x="109" y="98">Offline cache</text><text x="109" y="113">Update banner</text><text x="109" y="128">Share requests</text><text x="109" y="143">Staff tools, CSV</text><text x="109" y="158">All 77 districts</text><text x="109" y="173">Delete account</text>
+      <rect x="203" y="60" width="90" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="248" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 3 (v1.2)</text>
+      <text x="208" y="98">Privacy by design</text><text x="208" y="113">Masked names</text><text x="208" y="128">Ask to donate</text><text x="208" y="143">Accept / decline</text><text x="208" y="158">Private contacts</text><text x="208" y="173">Demo video</text>
+      <rect x="302" y="60" width="90" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="347" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 4 (v1.3)</text>
+      <text x="307" y="98">Owner's cloud</text><text x="307" y="113">accounts</text><text x="307" y="128">Data migration</text><text x="307" y="143">Old-app redirect</text><text x="307" y="158">Handover guide</text>
+      <rect x="401" y="60" width="90" height="130" rx="4" fill="#fff" stroke="#8a1c1c"/>
+      <text x="446" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Incr. 5 (v1.4–1.6)</text>
+      <text x="406" y="98">Push notifications</text><text x="406" y="113">Nav. drawer</text><text x="406" y="128">In-app update</text><text x="406" y="143">Google sign-in</text><text x="406" y="158">Google only</text>
+      <rect x="500" y="60" width="90" height="130" rx="4" fill="#fff" stroke="#8a1c1c" stroke-width="1.6"/>
+      <text x="545" y="78" text-anchor="middle" font-weight="bold" fill="#8a1c1c">Increment 6 (v1.7)</text>
+      <text x="505" y="98">Auto donor alerts</text><text x="505" y="113">Donation confirm</text><text x="505" y="128">Patient / donor</text><text x="505" y="143">modes</text><text x="505" y="158">New Home</text><text x="505" y="173">Staff lists</text>
     </g>
-    <path d="M111,125 L124,125" stroke="#333" marker-end="url(#a1)"/><path d="M232,125 L245,125" stroke="#333" marker-end="url(#a1)"/><path d="M353,125 L366,125" stroke="#333" marker-end="url(#a1)"/><path d="M474,125 L487,125" stroke="#333" marker-end="url(#a1)"/>
+    <path d="M95,125 L103,125" stroke="#333" marker-end="url(#a1)"/><path d="M194,125 L202,125" stroke="#333" marker-end="url(#a1)"/><path d="M293,125 L301,125" stroke="#333" marker-end="url(#a1)"/><path d="M392,125 L400,125" stroke="#333" marker-end="url(#a1)"/><path d="M491,125 L499,125" stroke="#333" marker-end="url(#a1)"/>
   </svg>
   </figure>
   <p class="cap">@@FIG_incremental@@ Incremental development model used in the project</p>
@@ -314,6 +322,8 @@
       <tr><td>Stock with expiry and safe issuing</td><td>Manual</td><td>Yes</td><td>No</td><td>Yes</td></tr>
       <tr><td>Usable on a phone, works on weak networks</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Donor notified on the phone when asked</td><td>Phone call</td><td>No</td><td>Rarely</td><td>Yes (push)</td></tr>
+      <tr><td>All matching donors alerted when a request is posted</td><td>No</td><td>No</td><td>Rarely</td><td>Yes (automatic)</td></tr>
+      <tr><td>Records whether the donor actually donated</td><td>No</td><td>Staff only</td><td>No</td><td>Yes (family + donor confirm)</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_compare@@ Comparison of existing approaches with the proposed system</p>
@@ -340,7 +350,7 @@
       <tr><td>FR-8</td><td>Share a request to WhatsApp, Viber, Facebook and other apps.</td><td>User</td></tr>
       <tr><td>FR-9</td><td>Record donations, add and discard stock lots, and issue units from stock to a request.</td><td>Staff</td></tr>
       <tr><td>FR-10</td><td>View dashboard statistics: donors, eligible donors, open and critical requests, stock by group, units expiring within 7 days.</td><td>All / Staff</td></tr>
-      <tr><td>FR-11</td><td>Manage users: search users by phone number, give or remove staff access.</td><td>Staff</td></tr>
+      <tr><td>FR-11</td><td>Manage users: search accounts by name, phone number or e-mail, give or remove staff access.</td><td>Staff</td></tr>
       <tr><td>FR-12</td><td>Export the donor list as a CSV file for spreadsheets.</td><td>Staff</td></tr>
       <tr><td>FR-13</td><td>Delete own account and personal data.</td><td>All</td></tr>
       <tr><td>FR-14</td><td>Show when a newer version is available, and download and install it from inside the app.</td><td>All</td></tr>
@@ -348,6 +358,10 @@
       <tr><td>FR-16</td><td>Provide a side navigation drawer (hamburger menu) with all main screens, settings and help.</td><td>All</td></tr>
       <tr><td>FR-17</td><td>Allow login with a Google account. If the Google account is new, ask for full name, phone number and address (district and area) before creating the account; if it is known, log in directly. This is the only way to log in.</td><td>Guest</td></tr>
       <tr><td>FR-18</td><td>Give the staff role automatically to a Google account whose e-mail is in the server's staff list (ADMIN_EMAIL).</td><td>User</td></tr>
+      <tr><td>FR-19</td><td>When a request is posted, send a push alert to every donor whose blood is safe for the patient, who can donate today and is available, in the same district first; a Critical request (or one with no donor nearby) goes to all districts. Show the family how many donors were alerted.</td><td>User, Donor</td></tr>
+      <tr><td>FR-20</td><td>Track donations for a request: the family marks that a donor gave blood and the donor confirms (in either order). Only when both say yes is the donation recorded, the request progress updated and the donor's last donation date set. Staff can confirm or settle a disagreement.</td><td>User, Donor, Staff</td></tr>
+      <tr><td>FR-21</td><td>Let each user choose how they use the app (I need blood, I want to donate, or both) and show tabs and a Home screen for that choice; users who only need blood are not listed as donors.</td><td>User</td></tr>
+      <tr><td>FR-22</td><td>Give staff separate lists of patients (requests by status), donors, donations (with how each was confirmed) and stock.</td><td>Staff</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_fr@@ Functional requirements</p>
@@ -360,12 +374,13 @@
     <g fill="#fff" stroke="#8a1c1c" font-size="10.5">
       <ellipse cx="208" cy="60" rx="80" ry="15"/><ellipse cx="208" cy="100" rx="80" ry="15"/><ellipse cx="208" cy="150" rx="80" ry="15"/>
       <ellipse cx="208" cy="190" rx="80" ry="15"/><ellipse cx="208" cy="230" rx="80" ry="15"/><ellipse cx="208" cy="270" rx="80" ry="15"/><ellipse cx="208" cy="310" rx="80" ry="15"/>
+      <ellipse cx="208" cy="350" rx="80" ry="15"/><ellipse cx="208" cy="390" rx="80" ry="15"/>
       <ellipse cx="392" cy="60" rx="80" ry="15"/><ellipse cx="392" cy="100" rx="80" ry="15"/><ellipse cx="392" cy="140" rx="80" ry="15"/><ellipse cx="392" cy="180" rx="80" ry="15"/><ellipse cx="392" cy="220" rx="80" ry="15"/>
       <ellipse cx="392" cy="270" rx="80" ry="15"/><ellipse cx="392" cy="310" rx="80" ry="15"/><ellipse cx="392" cy="350" rx="80" ry="15"/><ellipse cx="392" cy="390" rx="80" ry="15"/><ellipse cx="392" cy="430" rx="80" ry="15"/>
     </g>
     <g font-size="10" text-anchor="middle">
       <text x="208" y="64">Register account</text><text x="208" y="104">Log in with Google</text><text x="208" y="154">Find compatible donors</text>
-      <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile</text>
+      <text x="208" y="194">Post blood request</text><text x="208" y="234">Ask donor to donate</text><text x="208" y="274">Share request</text><text x="208" y="314">Manage profile</text><text x="208" y="354">Choose mode (need / donate)</text><text x="208" y="394">Confirm donation</text>
       <text x="392" y="64">Create donor profile</text><text x="392" y="104">Set availability</text><text x="392" y="144">Accept / decline ask</text><text x="392" y="184">Offer help on request</text><text x="392" y="224">Receive push notification</text>
       <text x="392" y="274">Record donation</text><text x="392" y="314">Manage stock / issue units</text><text x="392" y="354">Manage users</text><text x="392" y="394">Export donor list (CSV)</text><text x="392" y="434">View dashboard</text>
     </g>
@@ -378,7 +393,7 @@
     <g font-size="11" text-anchor="middle" font-weight="bold"><text x="45" y="120">Guest</text><text x="45" y="260">User</text><text x="555" y="150">Donor</text><text x="555" y="380">Staff</text></g>
     <g stroke="#555" stroke-width=".8">
       <path d="M58,80 L128,60"/><path d="M58,82 L128,100"/>
-      <path d="M58,220 L128,150"/><path d="M58,220 L128,190"/><path d="M58,220 L128,230"/><path d="M58,220 L128,270"/><path d="M58,220 L128,310"/>
+      <path d="M58,220 L128,150"/><path d="M58,220 L128,190"/><path d="M58,220 L128,230"/><path d="M58,220 L128,270"/><path d="M58,220 L128,310"/><path d="M58,220 L128,350"/><path d="M58,220 L128,390"/><path d="M542,110 L288,390" stroke-dasharray="3 2"/>
       <path d="M542,110 L472,60"/><path d="M542,110 L472,100"/><path d="M542,110 L472,140"/><path d="M542,110 L472,180"/><path d="M542,110 L472,220"/>
       <path d="M542,340 L472,270"/><path d="M542,340 L472,310"/><path d="M542,340 L472,350"/><path d="M542,340 L472,390"/><path d="M542,340 L472,430"/>
     </g>
@@ -398,6 +413,18 @@
     </tbody>
   </table>
   <p class="cap">@@TAB_ucdesc@@ Use case description: Ask donor to donate</p>
+
+  <table>
+    <thead><tr><th style="width:22%">Use case</th><th>Confirm a donation</th></tr></thead>
+    <tbody>
+      <tr><td>Actors</td><td>User (family who posted the request), Donor, Staff</td></tr>
+      <tr><td>Pre-condition</td><td>The donor has offered to help on the request (or accepted an ask linked to it).</td></tr>
+      <tr><td>Main flow</td><td>1. After the blood is given, the family opens the request and taps <i>Yes, donated</i> under the donor. 2. The system saves the family's answer and sends the donor a notification "Did you donate for Maya G.?". 3. The donor opens the request and taps <i>Yes, I donated</i>. 4. Because both sides said yes, the system records the donation, updates the request progress (closing it when all units are received), sets the donor's last donation date and thanks both sides by notification.</td></tr>
+      <tr><td>Alternate flow</td><td>1a. The donor confirms first; the family is asked to confirm. 3a. One side says no: the donation is shown as <i>not confirmed</i> and staff can check and confirm it. Staff can also confirm a donation directly.</td></tr>
+      <tr><td>Post-condition</td><td>The donation appears in the donor's history and the staff donation list, marked "confirmed by family and donor" or "recorded by staff".</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_ucdesc2@@ Use case description: Confirm a donation</p>
 
   <h3>3.1.2 Non-Functional Requirements</h3>
   <table>
@@ -448,9 +475,9 @@
 
   <h2>3.3 Analysis</h2>
   <h3>3.3.1 Data Modelling: Entity Relationship Diagram</h3>
-  <p>The system has nine entities. <i>users</i> are people who log in. A user can have at most one <i>donors</i> profile. Users post <i>requests</i> and send <i>donor_asks</i> to donors. Donors answer requests through <i>request_responses</i> and give <i>donations</i>. Donations create <i>stock_lots</i>, and units given out from lots to requests are recorded as <i>stock_issues</i>. Each phone where a user is logged in has a <i>push_tokens</i> row, used to send notifications.</p>
+  <p>The system has nine entities. <i>users</i> are people who log in. A user can have at most one <i>donors</i> profile. Users post <i>requests</i> and send <i>donor_asks</i> to donors. Donors answer requests through <i>request_responses</i> and give <i>donations</i>. Donations create <i>stock_lots</i>, and units given out from lots to requests are recorded as <i>stock_issues</i>. Each phone where a user is logged in has a <i>push_tokens</i> row, used to send notifications. Version 1.7 added a <i>mode</i> to users (patient, donor or both), the number of donors <i>alerted</i> to each request, the family's and donor's answers (<i>family_said</i>, <i>donor_said</i>) and the confirmed <i>donation_id</i> to each response, and how each donation was <i>verified</i>.</p>
   <figure>
-  <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" font-size="9.5">
+  <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" font-size="9.3">
     <g stroke="#555" stroke-width="1" fill="none">
       <path d="M90,40 V18 H510 V40"/>
       <path d="M165,90 H225"/><path d="M375,90 H435"/>
@@ -460,13 +487,13 @@
       <path d="M470,148 V238 H120 V262"/>
       <path d="M90,374 V440"/><path d="M165,490 H225"/><path d="M300,378 V440"/>
       <path d="M510,148 V262"/>
-      <path d="M585,395 H596 V8 H55 V40"/>
+      <path d="M585,425 H596 V8 H55 V40"/>
     </g>
-    <g font-size="10" font-weight="bold" fill="#8a1c1c"><text x="44" y="36">1</text><text x="588" y="390">N</text></g>
+    <g font-size="10" font-weight="bold" fill="#8a1c1c"><text x="44" y="36">1</text><text x="588" y="420">N</text></g>
     <g>
-      <rect x="435" y="362" width="150" height="70" fill="#fff" stroke="#333"/><rect x="435" y="362" width="150" height="18" fill="#8a1c1c"/>
-      <text x="510" y="375" text-anchor="middle" fill="#fff" font-weight="bold">push_tokens</text>
-      <text x="440" y="394"><tspan font-weight="bold">PK</tspan> token</text><text x="440" y="408"><tspan font-weight="bold">FK</tspan> user_id → users</text><text x="440" y="422">updated_at</text>
+      <rect x="435" y="392" width="150" height="66" fill="#fff" stroke="#333"/><rect x="435" y="392" width="150" height="18" fill="#8a1c1c"/>
+      <text x="510" y="405" text-anchor="middle" fill="#fff" font-weight="bold">push_tokens</text>
+      <text x="440" y="424"><tspan font-weight="bold">PK</tspan> token</text><text x="440" y="438"><tspan font-weight="bold">FK</tspan> user_id → users</text><text x="440" y="452">updated_at</text>
     </g>
     <g font-size="10" font-weight="bold" fill="#8a1c1c">
       <text x="80" y="36">1</text><text x="500" y="36">0..1</text>
@@ -483,7 +510,7 @@
     <g>
       <rect x="15" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="15" y="40" width="150" height="18" fill="#8a1c1c"/>
       <text x="90" y="53" text-anchor="middle" fill="#fff" font-weight="bold">users</text>
-      <text x="20" y="70"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="82">full_name</text><text x="20" y="94">phone (unique)</text><text x="20" y="106">password_hash (optional)</text><text x="20" y="118">google_sub (unique)</text><text x="20" y="130">email, address</text><text x="20" y="142">role, created_at</text>
+      <text x="20" y="70"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="82">full_name</text><text x="20" y="94">phone (unique)</text><text x="20" y="106">password_hash (optional)</text><text x="20" y="118">google_sub (unique)</text><text x="20" y="130">email, address</text><text x="20" y="142">role, mode, created_at</text>
     </g>
     <g>
       <rect x="225" y="40" width="150" height="108" fill="#fff" stroke="#333"/><rect x="225" y="40" width="150" height="18" fill="#8a1c1c"/>
@@ -498,17 +525,17 @@
     <g>
       <rect x="15" y="262" width="150" height="112" fill="#fff" stroke="#333"/><rect x="15" y="262" width="150" height="18" fill="#8a1c1c"/>
       <text x="90" y="275" text-anchor="middle" fill="#fff" font-weight="bold">donations</text>
-      <text x="20" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="308"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="20" y="322"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="20" y="336"><tspan font-weight="bold">FK</tspan> recorded_by → users</text><text x="20" y="350">donated_on, units</text><text x="20" y="364">location, hemoglobin</text>
+      <text x="20" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="20" y="308"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="20" y="322"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="20" y="336"><tspan font-weight="bold">FK</tspan> recorded_by → users</text><text x="20" y="350">donated_on, units</text><text x="20" y="364">location, hemoglobin, verified</text>
     </g>
     <g>
       <rect x="225" y="262" width="150" height="116" fill="#fff" stroke="#333"/><rect x="225" y="262" width="150" height="18" fill="#8a1c1c"/>
       <text x="300" y="275" text-anchor="middle" fill="#fff" font-weight="bold">requests</text>
-      <text x="230" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="308"><tspan font-weight="bold">FK</tspan> user_id → users</text><text x="230" y="322">patient_name, blood_group</text><text x="230" y="336">units, component, hospital</text><text x="230" y="350">district, contact_name/phone</text><text x="230" y="364">urgency, needed_by, status</text>
+      <text x="230" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="308"><tspan font-weight="bold">FK</tspan> user_id → users</text><text x="230" y="322">patient_name, blood_group</text><text x="230" y="336">units, component, urgency</text><text x="230" y="350">hospital, district, contact</text><text x="230" y="364">needed_by, status, alerted</text>
     </g>
     <g>
-      <rect x="435" y="262" width="150" height="84" fill="#fff" stroke="#333"/><rect x="435" y="262" width="150" height="18" fill="#8a1c1c"/>
+      <rect x="435" y="262" width="150" height="112" fill="#fff" stroke="#333"/><rect x="435" y="262" width="150" height="18" fill="#8a1c1c"/>
       <text x="510" y="275" text-anchor="middle" fill="#fff" font-weight="bold">request_responses</text>
-      <text x="440" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="440" y="308"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="440" y="322"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="440" y="336">message, created_at</text>
+      <text x="440" y="294"><tspan font-weight="bold">PK</tspan> id</text><text x="440" y="308"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="440" y="322"><tspan font-weight="bold">FK</tspan> donor_id → donors</text><text x="440" y="336">message, created_at</text><text x="440" y="350">family_said, donor_said</text><text x="440" y="364"><tspan font-weight="bold">FK</tspan> donation_id → donations</text>
     </g>
     <g>
       <rect x="15" y="440" width="150" height="112" fill="#fff" stroke="#333"/><rect x="15" y="440" width="150" height="18" fill="#8a1c1c"/>
@@ -521,16 +548,17 @@
       <text x="230" y="472"><tspan font-weight="bold">PK</tspan> id</text><text x="230" y="486"><tspan font-weight="bold">FK</tspan> request_id → requests</text><text x="230" y="500"><tspan font-weight="bold">FK</tspan> lot_id → stock_lots</text><text x="230" y="514"><tspan font-weight="bold">FK</tspan> issued_by → users</text><text x="230" y="528">blood_group, units</text><text x="230" y="542">issued_at</text>
     </g>
     <g font-size="9" fill="#444" font-style="italic">
-      <text x="400" y="452">Relationships</text>
-      <text x="400" y="468">users 1 — 0..1 donors (profile)</text>
-      <text x="400" y="482">users 1 — N requests, donor_asks</text>
-      <text x="400" y="496">donors 1 — N donor_asks, donations,</text>
-      <text x="400" y="510">          request_responses</text>
-      <text x="400" y="524">requests 1 — N responses, donations,</text>
-      <text x="400" y="538">          stock_issues, donor_asks</text>
-      <text x="400" y="552">donations 1 — 0..1 stock_lots</text>
-      <text x="400" y="566">stock_lots 1 — N stock_issues</text>
-      <text x="400" y="580">users 1 — N push_tokens (phones)</text>
+      <text x="398" y="474">Relationships</text>
+      <text x="398" y="485">users 1 — 0..1 donors (profile)</text>
+      <text x="398" y="496">users 1 — N requests, donor_asks</text>
+      <text x="398" y="507">donors 1 — N donor_asks, donations,</text>
+      <text x="398" y="518">          request_responses</text>
+      <text x="398" y="529">requests 1 — N responses, donations,</text>
+      <text x="398" y="540">          stock_issues, donor_asks</text>
+      <text x="398" y="551">donations 1 — 0..1 stock_lots,</text>
+      <text x="398" y="562">          0..1 confirmed response</text>
+      <text x="398" y="573">stock_lots 1 — N stock_issues</text>
+      <text x="398" y="584">users 1 — N push_tokens (phones)</text>
     </g>
   </svg>
   </figure>
@@ -644,9 +672,9 @@
     <text x="85" y="182" text-anchor="middle">Users, donors, staff</text><text x="85" y="196" text-anchor="middle">Dart · cached screens</text><text x="85" y="210" text-anchor="middle">token in device storage</text>
     <rect x="215" y="30" width="170" height="190" rx="6" fill="#fff" stroke="#8a1c1c" stroke-width="1.5"/>
     <text x="300" y="50" text-anchor="middle" font-weight="bold">Worker: bloodbank-api</text>
-    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (38 REST routes)</text>
-    <rect x="230" y="92" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="108" text-anchor="middle">Auth: JWT + scrypt, roles</text>
-    <rect x="230" y="124" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="140" text-anchor="middle">Rules: compatibility, eligibility</text>
+    <g font-size="9.5"><rect x="230" y="60" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="76" text-anchor="middle">Router (42 REST routes)</text>
+    <rect x="230" y="92" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="108" text-anchor="middle">Auth: Google + JWT, roles</text>
+    <rect x="230" y="124" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="140" text-anchor="middle">Matching, alerts, eligibility</text>
     <rect x="230" y="156" width="140" height="24" fill="#f4e6e6" stroke="#8a1c1c"/><text x="300" y="172" text-anchor="middle">Privacy masking, validation</text>
     <text x="300" y="204" text-anchor="middle">core.js · placed in aws:us-east-2</text></g>
     <rect x="445" y="40" width="150" height="170" rx="6" fill="#fff" stroke="#333"/>
@@ -834,6 +862,33 @@
   </ol>
   <p>For privacy, a notification never contains a phone number: it shows only the masked name ("Ram T."), the blood group and the hospital. When the phone is locked or the app is closed, Android shows the notification itself; when the app is open, the app shows it in the bar with a local notification. Tapping it opens the Asks screen or the request.</p>
 
+  <h3>4.4.9 Automatic Donor Alerts</h3>
+  <p>When a request is saved (<code>POST /api/requests</code>), the server finds the donors who should hear about it and sends them a push alert in the same step:</p>
+  <ol>
+    <li>Select donors whose group is in <i>COMPATIBLE[patient group]</i>, who consented, are marked available, have an account, are not the person who posted the request, and did not choose "I need blood" only.</li>
+    <li>Keep only donors who are eligible today (Section 4.4.2), so nobody who donated recently is disturbed.</li>
+    <li>If the urgency is <i>Critical</i>, keep donors from every district. Otherwise keep donors in the same district as the hospital; if there are none, widen to every district.</li>
+    <li>Sort nearby donors first, then donors with exactly the patient's group, so O− donors (who can help everyone) are kept for when they are really needed.</li>
+    <li>Look up all their phone tokens in one query and send the alert to at most 40 phones, eight at a time. The limit keeps one request within the Cloudflare Worker's limit on outgoing connections.</li>
+    <li>Save the number of donors reached in <i>requests.alerted</i> and return it, so the app can tell the family "6 matching donors were alerted".</li>
+  </ol>
+  <p>The alert contains only the blood group, units, hospital and district, never a name or phone number. Tapping it opens the request, where the donor can tap <i>I can donate</i>. Donors who do not have notifications on still see the request on their Home screen under "People who need your blood".</p>
+
+  <h3>4.4.10 Donation Confirmation</h3>
+  <p>Each offer (<i>request_responses</i> row) stores the family's answer and the donor's answer. A donation is recorded only when both answers are <i>yes</i>, or when staff confirm it. The states shown in the app are:</p>
+  <table>
+    <thead><tr><th style="width:24%">State</th><th style="width:30%">Condition</th><th>What the app shows</th></tr></thead>
+    <tbody>
+      <tr><td>Offered</td><td>No answers yet</td><td>Family: "Did they give blood?"; donor: <i>I donated</i> button</td></tr>
+      <tr><td>Family said yes</td><td>family = yes, donor = none</td><td>Donor is notified and asked to confirm</td></tr>
+      <tr><td>Donor said yes</td><td>donor = yes, family = none</td><td>Family is notified and asked to confirm</td></tr>
+      <tr><td>Disputed</td><td>one yes, one no</td><td>"Not confirmed"; staff can confirm</td></tr>
+      <tr><td>Recorded</td><td>both yes, or staff confirmed</td><td>"Donation recorded" on both sides</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">@@TAB_donstate@@ States of a donation for a request</p>
+  <p>When a donation is recorded, everything happens in one database transaction: a <i>donations</i> row is inserted with <i>verified</i> = "family+donor" or "staff", the offer is linked to it, the donor's <i>last_donation</i> is set (so they are paused for 90 or 120 days and receive no alerts), and the request status is recalculated (Partially fulfilled, or Fulfilled when all units are in). The row is locked while answering (<code>SELECT … FOR UPDATE</code>), so two quick taps cannot record the same donation twice, and an offer with a recorded donation cannot be withdrawn.</p>
+
   <h3>4.4.8 In-App Update</h3>
   <p>The app reads <code>downloads/version.json</code> from the website, which contains the latest version, the file size and the SHA-256 checksum of each APK. If the version is newer, the app offers <i>Update now</i>. It chooses the 64-bit or 32-bit APK from the phone's processor type (<code>Abi.current()</code>), downloads it inside the app with a progress bar, checks the SHA-256 checksum so a damaged or changed file is refused, and opens Android's installer. Because every version is signed with the same key, it installs over the old app and the user stays logged in.</p>
 
@@ -899,14 +954,44 @@
   </figure>
   <p class="cap">@@FIG_seq_push@@ Sequence diagram of a push notification</p>
 
+  <h3>4.5.3 Request Alert and Donation Confirmation</h3>
+  <figure>
+  <svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg" font-size="9.3">
+    <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g stroke="#333" fill="#f4e6e6"><rect x="10" y="8" width="100" height="28"/><rect x="150" y="8" width="100" height="28"/><rect x="290" y="8" width="90" height="28"/><rect x="420" y="8" width="70" height="28"/><rect x="510" y="8" width="80" height="28"/></g>
+    <g text-anchor="middle" font-weight="bold"><text x="60" y="26">Family app</text><text x="200" y="26">API (Worker)</text><text x="335" y="26">Database</text><text x="455" y="26">FCM</text><text x="550" y="26">Donor app</text></g>
+    <g stroke="#888" stroke-dasharray="4 3"><path d="M60,36 V335"/><path d="M200,36 V335"/><path d="M335,36 V335"/><path d="M455,36 V335"/><path d="M550,36 V335"/></g>
+    <g stroke="#333" fill="none" marker-end="url(#a10)">
+      <path d="M60,58 H198"/><path d="M200,76 H333"/><path d="M200,94 H333"/><path d="M200,112 H62" stroke-dasharray="4 3"/><path d="M200,130 H453"/><path d="M455,148 H548"/>
+      <path d="M550,172 H202"/><path d="M200,190 H62"/>
+      <path d="M60,218 H198"/><path d="M200,236 H333"/><path d="M200,254 H548"/>
+      <path d="M550,278 H202"/><path d="M200,296 H333"/><path d="M200,314 H62"/><path d="M200,314 H548"/>
+    </g>
+    <g>
+      <text x="64" y="54">1. POST /api/requests</text><text x="204" y="72">2. INSERT request</text><text x="204" y="90">3. matching eligible donors + tokens</text>
+      <text x="64" y="108">4. 201 {alerted: 6}</text><text x="250" y="126">5. send alert (≤ 40 phones)</text><text x="460" y="144">6. "A+ blood needed"</text>
+      <text x="300" y="168">7. I can donate (respond)</text><text x="64" y="186">8. "A donor offered to help"</text>
+      <text x="64" y="214">9. Yes, donated</text><text x="204" y="232">10. family_said = yes</text><text x="330" y="250">11. "Did you donate?"</text>
+      <text x="300" y="274">12. Yes, I donated</text><text x="204" y="292">13. record donation (transaction)</text><text x="64" y="310">14. thanks to both</text>
+    </g>
+  </svg>
+  </figure>
+  <p class="cap">@@FIG_seq_confirm@@ Sequence diagram of a request alert and donation confirmation</p>
+
   <h2>4.6 Interface Design</h2>
-  <p>The app uses a bottom navigation bar with tabs for Home, Find, Requests and Profile, plus an Admin tab for staff. A hamburger button (☰) at the top opens a <b>navigation drawer</b> that slides in from the side with the user's name and phone, all main screens, notification settings, help, the update button and log out. The design uses a white and light-grey background with one deep red brand colour, simple cards with thin borders, and pills to show blood group, eligibility, urgency and status. Key screens are shown below.</p>
+  <p>After the first login, the user chooses how they will use the app: <i>I need blood</i>, <i>I want to donate</i> or <i>Both</i>. The bottom navigation bar depends on this choice: a family sees Home, Find donors, My requests and Profile; a donor sees Home, Who needs blood and Profile; a user who does both sees all of them; staff also get a Bank tab with Stock, Donors, Patients and Donations. The Home screen shows what matters for that user: a large <i>Need blood?</i> card or the family's own requests, the donor's status card ("You can donate today" or "Resting until …") with the availability switch, and yellow cards asking the user to confirm a donation. A hamburger button (☰) at the top opens a <b>navigation drawer</b> that slides in from the side with the user's name and phone, all main screens, notification settings, help, the update button and log out. The design uses a white and light-grey background with one deep red brand colour, simple cards with thin borders, and pills to show blood group, eligibility, urgency and status. Key screens are shown below.</p>
   <div class="shots">
     <div><img src="login.png"><br>Login (Google only)</div>
-    <div><img src="home.png"><br>Home</div>
+    <div><img src="role.png"><br>Choose how you use the app</div>
+    <div><img src="home.png"><br>Home (family)</div>
+    <div><img src="donorhome.png"><br>Home (donor)</div>
     <div><img src="drawer.png"><br>Navigation drawer</div>
     <div><img src="find.png"><br>Find donors</div>
-    <div><img src="request.png"><br>Request details</div>
+  </div>
+  <div class="shots" style="justify-content:center;margin-top:8pt">
+    <div><img src="request.png"><br>Family confirms donors</div>
+    <div><img src="confirm.png"><br>Donor confirms</div>
+    <div><img src="donations.png"><br>Staff: donations</div>
     <div><img src="asks.png"><br>Asks: accept / decline</div>
   </div>
   <p class="cap" style="margin-top:6pt">@@FIG_ui@@ Main screens of the Android application</p>
@@ -915,14 +1000,15 @@
     <tbody>
       <tr><td>CompleteProfileScreen</td><td>After a first Google sign-in: name, phone, district and area.</td></tr>
       <tr><td>AuthScreen</td><td>Login screen with only the <i>Continue with Google</i> button.</td></tr>
+      <tr><td>RoleScreen</td><td>Choose <i>I need blood</i>, <i>I want to donate</i> or <i>Both</i>; shown once after the first login and from Profile.</td></tr>
       <tr><td>HomeShell</td><td>Top bar with the menu button, bottom navigation with the tabs, and opening screens from tapped notifications.</td></tr>
       <tr><td>AppDrawer</td><td>Navigation drawer: profile header, menu, notifications, help, update and log out.</td></tr>
-      <tr><td>HomeTab</td><td>Dashboard: stock by group, open and critical requests, the user's donor status.</td></tr>
+      <tr><td>HomeTab</td><td>Home for the chosen mode: confirmations waiting, the family's requests or a <i>Need blood?</i> card, the donor's status and availability, requests the donor can help, numbers and stock.</td></tr>
       <tr><td>FindTab</td><td>Search donors by patient group, district and "can donate now"; ask a donor.</td></tr>
-      <tr><td>RequestsTab / RequestDetailScreen</td><td>List and filter requests ("all", "for me"); see progress, offers and share; staff issue units.</td></tr>
+      <tr><td>RequestsTab / RequestDetailScreen</td><td>Requests for the chosen mode ("My requests", "For my group", "All active"); progress, how many donors were alerted, offers, donation confirmation, share; staff issue units.</td></tr>
       <tr><td>AsksScreen</td><td>Incoming asks (accept or decline) and sent asks with their status.</td></tr>
       <tr><td>ProfileTab / AppUpdateCard</td><td>Donor profile, availability, eligibility, Google connection, delete account; app update card with the Update button.</td></tr>
-      <tr><td>AdminTab</td><td>Staff tools: stock, donations, users (staff access), CSV export.</td></tr>
+      <tr><td>AdminTab</td><td>Staff tools in four views (Stock, Donors, Patients, Donations), account search for staff access, CSV export.</td></tr>
       <tr><td>DonorFormScreen / RequestFormScreen</td><td>Forms with validation for donor profiles and blood requests.</td></tr>
     </tbody>
   </table>
@@ -1044,6 +1130,7 @@
     <li><b>Increment 5.</b> At the client's request, push notifications were added: a <i>push_tokens</i> table and two routes on the server, the FCM sender with a signed service-account JWT, and <code>push.dart</code> in the app (Firebase, notification channel, permission, tap handling). The navigation drawer and the in-app updater (<code>update.dart</code>) were added in the same release (v1.4).</li>
     <li><b>Increment 6.</b> The client asked for Google login. Google sign-in was enabled in Firebase and the app's signing key was registered. The server got Google ID token checking, the sign-up token and four routes, and the <i>users</i> table got <i>google_sub</i>, <i>email</i> and <i>address</i> columns with <i>password_hash</i> made optional. The app got <code>google_login.dart</code> with the Google button and the <i>Complete your profile</i> screen, and the profile got <i>Connect Google</i> and <i>Set a password</i> (v1.5).</li>
     <li><b>Increment 7.</b> The client asked to remove the old phone-and-password login completely. The login screen was redesigned with one <i>Continue with Google</i> button (v1.6), and the old phone accounts and their data were deleted from the database at the client's request. Staff are now chosen by Google e-mail (<code>ADMIN_EMAIL</code>) instead of a phone number and password, change password and the staff "reset password" tool were removed, and the old login and register routes only tell old app versions to update (v1.6.1).</li>
+    <li><b>Increment 8.</b> The client pointed out three problems: donors were notified only when someone searched and tapped <i>Ask</i>, there was no way to know whether a donor really donated, and patients and donors were mixed on the same screens. The server got the automatic alert (<code>alertDonors</code>), the donation answers and the transaction that records a confirmed donation (<code>answerDonation</code>, <code>finishDonation</code>), the user's mode, account search and the staff donation list (four new routes, six new columns). The app got <code>role.dart</code> (mode choice), a new <code>home.dart</code>, tabs that depend on the mode, the confirmation buttons on the request screen and the Patients and Donations views for staff. The changes were tested on a local copy of PostgreSQL before release, and the live database was backed up before the new columns were added (v1.7).</li>
   </ol>
 
   <h3>5.1.5 Implementation of Main Modules</h3>
@@ -1077,7 +1164,13 @@
   <h4>j) Checking a Google ID token (server)</h4>
   @@SNIP_google@@
   <p class="codecap">@@CODE_google@@ Verifying a Google sign-in token (backend/core.js)</p>
-  <h4>k) Mobile app: entry point and login gate</h4>
+  <h4>k) Alerting matching donors (server)</h4>
+  @@SNIP_alert@@
+  <p class="codecap">@@CODE_alert@@ Choosing and alerting donors for a new request (backend/core.js)</p>
+  <h4>l) Recording a donation confirmed by both sides (server)</h4>
+  @@SNIP_confirm@@
+  <p class="codecap">@@CODE_confirm@@ Family and donor answers (backend/core.js)</p>
+  <h4>m) Mobile app: entry point, mode choice and login gate</h4>
   @@SNIP_main@@
   <p class="codecap">@@CODE_main@@ App entry point (app/lib/main.dart)</p>
 
@@ -1130,7 +1223,13 @@
   </table>
   <p class="cap">@@TAB_unit@@ Unit test cases</p>
 
-  <h3>5.2.2 API (System) Testing</h3>
+  <h3>5.2.2 Integration Testing (v1.7)</h3>
+  <p>The new features were tested end to end before release. A throwaway PostgreSQL 18 database was created on the development computer, the real API (<code>server.js</code> with the same <code>core.js</code> as the Worker) was started against it, test users and donors were inserted, and an automated script sent real HTTP requests and checked the answers and the database. All 33 cases passed. The live database was not touched.</p>
+  @@INTEG_TABLE@@
+  <p class="cap">@@TAB_integ@@ Integration test cases for v1.7</p>
+  <p>The same local server was also used with a browser preview of the app: the family and donor screens, the donation confirmation from both sides and the staff lists were clicked through, and the donation was recorded in the database with <i>verified</i> = "family+donor".</p>
+
+  <h3>5.2.3 API (System) Testing</h3>
   <p>The deployed API was tested with <code>curl</code> on the live system, using requests that do not change any data.</p>
   <table>
     <thead><tr><th style="width:7%">ID</th><th>Request</th><th style="width:15%">Expected</th><th style="width:33%">Actual response</th><th style="width:8%">Status</th></tr></thead>
@@ -1147,13 +1246,18 @@
       <tr><td>A10</td><td>POST with malformed JSON</td><td>400</td><td>400 "Invalid JSON"</td><td>Pass</td></tr>
       <tr><td>A11</td><td>GET unknown route</td><td>404</td><td>404 "Not found"</td><td>Pass</td></tr>
       <tr><td>A12</td><td>POST /api/requests/1/issue without login</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+      <tr><td>A13</td><td>GET /downloads/version.json, then the APK (after v1.7.0)</td><td>1.7.0, checksum matches</td><td>200, SHA-256 d578286e… matches the released file</td><td>Pass</td></tr>
+      <tr><td>A14</td><td>PUT /api/me/mode without login</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+      <tr><td>A15</td><td>GET /api/donations without login</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+      <tr><td>A16</td><td>GET /api/users?q=ram without login</td><td>401</td><td>401 "Please log in"</td><td>Pass</td></tr>
+      <tr><td>A17</td><td>POST /api/requests/1/donated and …/responses/1/donated without login</td><td>401</td><td>401 "Please log in" (both)</td><td>Pass</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_api_test@@ API test cases on the live system</p>
-  <p>Tests A6 to A9 were run on the live system after the v1.6.1 release; A6 and A7 show that phones still on an old version are told to update. Staff login on the deployed system was also verified after the data migration to the owner's accounts, and the row counts of all eight tables matched between the old and new databases.</p>
+  <p>Tests A6 to A9 were run on the live system after the v1.6.1 release and A13 to A17 after the v1.7.0 release; A6 and A7 show that phones still on an old version are told to update, and A14 to A17 show that the new routes exist and refuse anyone who is not logged in. After the v1.7.0 release the live database was checked and the six new columns were present. Staff login on the deployed system was also verified after the data migration to the owner's accounts, and the row counts of all eight tables matched between the old and new databases.</p>
 
-  <h3>5.2.3 Functional (User Acceptance) Testing</h3>
-  <p>The following end-to-end tests are carried out on Android phones with the released app. The navigation drawer and the Google-only login screen were also checked in a browser preview of the app.</p>
+  <h3>5.2.4 Functional (User Acceptance) Testing</h3>
+  <p>The following end-to-end tests are carried out on Android phones with the released app. The navigation drawer, the Google-only login screen and the v1.7 screens were also checked in a browser preview of the app. F20 was run on a Redmi Note 7 (Android 10); tests F23 to F30 need two phones with the released v1.7 app.</p>
   <table>
     <thead><tr><th style="width:7%">ID</th><th>Test scenario</th><th style="width:38%">Expected result</th><th style="width:10%">Result</th></tr></thead>
     <tbody>
@@ -1176,9 +1280,17 @@
       <tr><td>F17</td><td>Tap ☰ and choose each menu item</td><td>Drawer slides in; each item opens the right screen and the drawer closes</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F18</td><td>Profile → App update → Update (when a newer version exists)</td><td>Download progress, then Android's installer; app stays logged in</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F19</td><td>Continue with Google using a new Gmail account</td><td>Complete your profile opens with the name filled in; after saving, the user is logged in</td><td class="ph">&nbsp;</td></tr>
-      <tr><td>F20</td><td>Log out and continue with the same Google account</td><td>Logged in directly, no form</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F20</td><td>Log out and continue with the same Google account</td><td>Logged in directly, no form</td><td>Pass</td></tr>
       <tr><td>F21</td><td>New Gmail account with a phone number that is already used</td><td>Message: "This phone number is already used by another account"</td><td class="ph">&nbsp;</td></tr>
       <tr><td>F22</td><td>Log in with the Gmail listed in ADMIN_EMAIL</td><td>The Admin tab appears</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F23</td><td>First open after updating to v1.7</td><td>"How will you use Blood Bank?" with three choices</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F24</td><td>Choose "I need blood"</td><td>Tabs: Home, Find donors, My requests, Profile</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F25</td><td>Choose "I want to donate" without a donor profile</td><td>Donor form opens; afterwards Home shows the donor status card</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F26</td><td>Phone A posts a request matching the donor on phone B (same district)</td><td>A sees "N matching donors were alerted"; B gets "A+ blood needed" in the notification bar</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F27</td><td>Donor on B taps the alert and taps <i>I can donate</i></td><td>Request opens; A gets "A donor offered to help"</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F28</td><td>Family on A taps <i>Yes, donated</i></td><td>B gets "Did you donate…?"; B's Home shows a yellow card</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F29</td><td>Donor on B taps <i>Yes, I donated</i></td><td>"Donation recorded" on both phones; progress goes up; B shows "Resting until …"</td><td class="ph">&nbsp;</td></tr>
+      <tr><td>F30</td><td>Staff: Bank → Patients and Bank → Donations</td><td>Requests by status; donation listed as "Both confirmed"</td><td class="ph">&nbsp;</td></tr>
     </tbody>
   </table>
   <p class="cap">@@TAB_uat@@ Functional test cases</p>
@@ -1191,12 +1303,12 @@
   <p class="chap-no">CHAPTER 6</p>
   <h1>Conclusion and Future Recommendations</h1>
   <h2>6.1 Conclusion</h2>
-  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Donors are notified instantly in the notification bar when someone needs their blood, which shortens the time to reach a donor, and everyone logs in with their Google account, with no password to remember.</p>
-  <p>Building the project gave practical experience of the full software development life cycle, from requirement analysis and database design to mobile development, REST API design, security, serverless deployment and data migration. Placing the API next to the database, caching screens on the phone and automating the release in one script were important for making the system fast and easy to maintain. The privacy redesign in version 1.2 showed the value of the incremental model: user feedback after the first release led to a major improvement that would have been costly to add at the end.</p>
+  <p>The Blood Bank system was successfully designed, developed, tested and deployed. It meets its objectives: donors can register and see when they are eligible; people who need blood can find compatible and eligible donors, post requests and track them; donors' phone numbers are shared only with their consent; and blood bank staff can manage donations, stock, issuing and users from the same app. Every matching donor nearby is alerted in the notification bar as soon as a request is posted, which shortens the time to reach a donor; donations are counted only when the family and the donor both confirm them, so the records show who really gave blood; patients and donors each get their own simple screens; and everyone logs in with their Google account, with no password to remember.</p>
+  <p>Building the project gave practical experience of the full software development life cycle, from requirement analysis and database design to mobile development, REST API design, security, serverless deployment and data migration. Placing the API next to the database, caching screens on the phone and automating the release in one script were important for making the system fast and easy to maintain. The privacy redesign in version 1.2 and the alert and donation-tracking release in version 1.7 showed the value of the incremental model: feedback from the client after each release led to major improvements that would have been costly to add at the end.</p>
   <h2>6.2 Future Recommendations</h2>
   <ul>
-    <li>Phone number verification by SMS code at sign-up.</li>
-    <li>Notifying all compatible, eligible donors in the same district when an urgent request is posted, and reminders when a donor can donate again.</li>
+    <li>Reminders when a donor can donate again, and a thank-you certificate after each confirmed donation.</li>
+    <li>Sending alerts through Firebase topics so that very large numbers of donors can be reached with one message.</li>
     <li>Phone number verification with an SMS one-time password during registration.</li>
     <li>An iOS version and a web version from the same Flutter code base.</li>
     <li>Nepali language support.</li>

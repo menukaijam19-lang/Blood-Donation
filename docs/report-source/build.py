@@ -32,6 +32,8 @@ S = {
     "google": snip("backend/core.js", "async function verifyGoogle(", None, "}"),
     "push": snip("backend/core.js", "async function sendPush(userId", None, "}"),
     "pushapp": snip("app/lib/push.dart", "  Future<bool> register()", None, "  }"),
+    "alert": "",
+    "confirm": snip("backend/core.js", "async function answerDonation(", None, "}"),
     "schema": "<pre>" + html.escape((PROJ / "backend/schema.sql").read_text().rstrip()) + "</pre>",
 }
 # auth: token signing up to publicUser (includes the staff-by-email check)
@@ -39,11 +41,15 @@ L = lines("backend/core.js")
 i = next(k for k, l in enumerate(L) if l.startswith("function signToken(user)"))
 j = next(k for k, l in enumerate(L) if l.startswith("const publicUser"))
 S["auth"] = "<pre>" + html.escape("\n".join(L[i:j]).rstrip()) + "</pre>"
+# alerts: matchingDonors + alertDonors
+i = next(k for k, l in enumerate(L) if l.startswith("async function matchingDonors("))
+j = next(k for k, l in enumerate(L) if l.startswith("// ---------- Donation tracking"))
+S["alert"] = "<pre>" + html.escape("\n".join(L[i:j]).rstrip()) + "</pre>"
 # main.dart: main() + the login gate at the end of build()
 M = lines("app/lib/main.dart")
 a = next(k for k, l in enumerate(M) if l.startswith("Future<void> main()"))
 b = next(k for k, l in enumerate(M) if "home: ListenableBuilder(" in l)
-S["main"] = "<pre>" + html.escape("\n".join(M[a:a + 6] + ["// ... theme setup omitted ..."] + M[b:b + 13])) + "</pre>"
+S["main"] = "<pre>" + html.escape("\n".join(M[a:a + 6] + ["// ... theme setup omitted ..."] + M[b:b + 17])) + "</pre>"
 for k, v in S.items():
     src = src.replace(f"@@SNIP_{k}@@", v)
 
@@ -53,7 +59,8 @@ DESC = {
    "id": "Unique account number", "full_name": "User's full name", "phone": "Login phone number (one account per phone)",
    "password_hash": "Not used since v1.6 (Google login only); always empty",
    "google_sub": "Google account ID for Google sign-in (one account per Google ID)", "email": "E-mail from Google",
-   "address": "District and area given when completing a Google sign-up", "role": "'user' or 'admin' (staff)", "created_at": "When the account was created"}),
+   "address": "District and area given when completing a Google sign-up", "role": "'user' or 'admin' (staff)",
+   "mode": "How the user uses the app: patient (I need blood), donor or both; empty until chosen", "created_at": "When the account was created"}),
  "donors": ("Donor profiles", {
    "id": "Unique donor number", "user_id": "Linked account (one profile per user); empty if staff registered the donor",
    "full_name": "Donor's full name (shown masked to others)", "phone": "Contact number, shared only with consent", "email": "Optional e-mail",
@@ -66,12 +73,16 @@ DESC = {
    "blood_group": "Patient's blood group", "units": "Units needed (1–20)", "component": "Whole blood, plasma, platelets, etc.", "hospital": "Hospital name",
    "district": "District of the hospital", "contact_name": "Family contact person", "contact_phone": "Family phone (private)",
    "urgency": "Normal, Urgent or Critical", "needed_by": "Date by which blood is needed", "reason": "Optional reason / notes",
-   "status": "Open, Partially fulfilled, Fulfilled or Cancelled", "created_at": "When the request was posted"}),
+   "status": "Open, Partially fulfilled, Fulfilled or Cancelled", "created_at": "When the request was posted",
+   "alerted": "Number of matching donors who got a push alert when it was posted"}),
  "request_responses": ("A donor offering to help on a request", {
-   "id": "Unique number", "request_id": "The request", "donor_id": "The donor who offered (once per request)", "message": "Optional message", "created_at": "When the offer was made"}),
- "donations": ("Donations recorded by staff", {
+   "id": "Unique number", "request_id": "The request", "donor_id": "The donor who offered (once per request)", "message": "Optional message", "created_at": "When the offer was made",
+   "family_said": "Family's answer: did this donor give blood? (yes / no)", "donor_said": "Donor's own answer (yes / no)",
+   "donation_id": "The recorded donation, once both said yes or staff confirmed"}),
+ "donations": ("Donations recorded by staff or confirmed by family and donor", {
    "id": "Unique number", "donor_id": "Donor who gave blood", "request_id": "Request it was given for (optional)", "donated_on": "Date of donation",
-   "units": "Units donated", "location": "Where it was collected", "hemoglobin": "Haemoglobin reading (optional)", "recorded_by": "Staff member who recorded it", "created_at": "When it was recorded"}),
+   "units": "Units donated", "location": "Where it was collected", "hemoglobin": "Haemoglobin reading (optional)", "recorded_by": "Staff member who recorded it (empty when family and donor confirmed)", "created_at": "When it was recorded",
+   "verified": "'staff' or 'family+donor' (confirmed by both sides)"}),
  "stock_lots": ("Blood units held in stock, one row per lot", {
    "id": "Unique lot number", "blood_group": "Group of the units", "units": "Units left in the lot", "collected_on": "Collection date",
    "expires_on": "Expiry date (collection + 35 days)", "source": "Where the lot came from", "donation_id": "Donation that created it (optional)", "discarded": "Removed from use (expired or unsafe)"}),
@@ -87,6 +98,10 @@ DESC = {
 }
 schema = (PROJ / "backend/schema.sql").read_text()
 blocks = re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", schema, re.S)
+added = {}
+for t, col, rest in re.findall(r"ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+) (.*?);", schema):
+    added.setdefault(t, []).append(f"  {col} {rest}")
+blocks = [(n, b + "".join("\n" + c + "," for c in added.get(n, []) if not re.search(rf"^\s*{c.split()[0]}\s", b, re.M))) for n, b in blocks]
 parts = []
 for n, (name, body) in enumerate(blocks, 1):
     title, cols = DESC[name]
@@ -120,7 +135,8 @@ API = [
   ("POST", "/api/auth/google", "Public", "Google sign-in: log in, or start sign-up"),
   ("POST", "/api/auth/google/complete", "Public*", "Finish Google sign-up (name, phone, address)"),
   ("POST", "/api/me/google", "User", "Connect a Google account"),
-  ("GET", "/api/me", "User", "Own account and donor profile"),
+  ("GET", "/api/me", "User", "Own account, donor profile, donations to confirm"),
+  ("PUT", "/api/me/mode", "User", "Choose: I need blood, I want to donate, or both"),
   ("PUT", "/api/me/donor", "User", "Create or update own donor profile"),
   ("PATCH", "/api/me/donor/availability", "User", "Turn availability on or off"),
   ("PUT", "/api/me/push-token", "User", "Save this phone's notification token"),
@@ -140,19 +156,22 @@ API = [
   ("DELETE", "/api/asks/:id", "User", "Cancel own pending ask")]),
  ("Requests", [
   ("GET", "/api/requests", "User", "List and filter requests"),
-  ("POST", "/api/requests", "User", "Post a blood request"),
+  ("POST", "/api/requests", "User", "Post a blood request and alert matching donors"),
   ("GET", "/api/requests/:id", "User", "Details, offers, matching donors"),
   ("POST", "/api/requests/:id/respond", "Donor", "Offer to help"),
   ("DELETE", "/api/requests/:id/respond", "Donor", "Withdraw offer"),
+  ("POST", "/api/requests/:id/responses/:donor/donated", "Owner/Staff", "Family (or staff): this donor gave blood / did not"),
+  ("POST", "/api/requests/:id/donated", "Donor", "Donor: I donated / I did not"),
   ("PATCH", "/api/requests/:id/status", "Owner/Staff", "Change status"),
   ("POST", "/api/requests/:id/issue", "Staff", "Issue units from stock")]),
  ("Stock, donations & staff", [
   ("GET", "/api/stats", "Public", "Dashboard numbers and stock"),
   ("POST", "/api/donations", "Staff", "Record a donation (adds stock)"),
+  ("GET", "/api/donations", "Staff", "All donations and how each was confirmed"),
   ("GET", "/api/stock", "Staff", "Stock lots"),
   ("POST", "/api/stock", "Staff", "Add a stock lot"),
   ("DELETE", "/api/stock/:id", "Staff", "Discard a lot"),
-  ("GET", "/api/users?phone=", "Staff", "Find an account by phone"),
+  ("GET", "/api/users?q=", "Staff", "Search accounts by name, phone or e-mail"),
   ("PATCH", "/api/users/:id/role", "Staff", "Make or remove staff")]),
 ]
 rows = []
@@ -161,7 +180,46 @@ for grp, items in API:
     for m, p, who, d in items:
         rows.append(f"<tr><td><b>{m}</b></td><td><code>{html.escape(p)}</code></td><td>{who}</td><td>{d}</td></tr>")
 src = src.replace("@@API_TABLE@@", f"""<table><thead><tr><th style="width:11%">Method</th><th style="width:40%">Endpoint</th><th style="width:13%">Access</th><th>Purpose</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table><p class="cap">@@TAB_api@@ REST API endpoints (41 routes; * needs the sign-up token)</p>""")
+<tbody>{''.join(rows)}</tbody></table><p class="cap">@@TAB_api@@ REST API endpoints ({sum(len(i) for _, i in API)} routes; * needs the sign-up token)</p>""")
+
+# ---------- integration tests (v1.7) ----------
+INTEG = [
+ ("Normal A+ request in Kathmandu", "Alert only nearby compatible eligible donors (2)"),
+ ("Same request, saved row", "requests.alerted = 2"),
+ ("Critical A+ request", "Alert donors in all districts (3, incl. Pokhara)"),
+ ("AB- request in Chitwan, no donor there", "Widen to other districts (O- donor only)"),
+ ("Needed-by date 5 days ago", "400, refused"),
+ ("Find donors for AB+ patient", "Account in 'I need blood' mode is not listed"),
+ ("Requests 'for me' as an A+ donor", "Only groups the donor can give to"),
+ ("Another user confirms a donor on my request", "403"),
+ ("Family says the donor gave blood", "Status 'waiting' for the donor"),
+ ("Donor opens Home (/api/me)", "One 'did you donate?' item"),
+ ("Donor opens the request", "my_donation = family_said_yes"),
+ ("Donor says yes", "Status 'recorded'"),
+ ("Donation row", "verified = family+donor"),
+ ("Donor's last donation", "Set to today (90-day pause)"),
+ ("Request with 2 units after 1 donation", "Partially fulfilled"),
+ ("Donor confirms the same donation again", "422, refused"),
+ ("Donor's history and eligibility", "1 donation; not eligible now"),
+ ("Second donor says yes first", "Status 'waiting' for the family"),
+ ("Family opens Home", "One 'please confirm' item"),
+ ("Family says no", "Shown as 'disputed'"),
+ ("Staff confirms the disputed donation", "Status 'recorded'"),
+ ("Donation row", "verified = staff"),
+ ("Request after 2 of 2 units", "Fulfilled (closes itself)"),
+ ("PUT /api/me/mode with 'boss'", "400, refused"),
+ ("PUT /api/me/mode with 'both'", "Mode saved"),
+ ("Account search as a normal user", "403"),
+ ("Account search 'ram' as staff", "1 account: Ram Thapa"),
+ ("Old phone lookup used by app 1.6", "Still returns the account"),
+ ("Staff donation list", "2 donations with patient names"),
+ ("Donation list as a normal user", "403"),
+ ("Donor profile with age 17", "400, 'at least 18'"),
+ ("Public stats", "Counts 2 donations"),
+ ("Old phone login route", "410, removed"),
+]
+src = src.replace("@@INTEG_TABLE@@", '<table><thead><tr><th style="width:7%">ID</th><th>Test</th><th style="width:36%">Expected and actual result</th><th style="width:8%">Status</th></tr></thead><tbody>'
+    + "".join(f"<tr><td>I{n}</td><td>{html.escape(t)}</td><td>{html.escape(e)}</td><td>Pass</td></tr>" for n, (t, e) in enumerate(INTEG, 1)) + "</tbody></table>")
 
 # ---------- numbering ----------
 # chapter of each position
