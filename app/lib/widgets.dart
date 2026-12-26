@@ -375,10 +375,17 @@ class StockGrid extends StatelessWidget {
 
 /// Card showing a donor someone can contact.
 class DonorCard extends StatelessWidget {
-  const DonorCard(this.d, {super.key, this.message, this.trailing});
+  const DonorCard(
+    this.d, {
+    super.key,
+    this.message,
+    this.trailing,
+    this.footer,
+  });
   final Json d;
   final String? message;
   final Widget? trailing;
+  final Widget? footer;
   @override
   Widget build(BuildContext context) {
     final phone = d['phone'] as String;
@@ -461,6 +468,13 @@ class DonorCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (footer != null) ...[
+              const Divider(height: 14),
+              Padding(
+                padding: const EdgeInsets.only(right: 6, bottom: 2),
+                child: footer!,
+              ),
+            ],
           ],
         ),
       ),

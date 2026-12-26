@@ -19,7 +19,7 @@ class Push extends ChangeNotifier {
   static const _channel = AndroidNotificationChannel(
     'blood_alerts',
     'Blood asks and requests',
-    description: 'When someone asks you to donate, or a donor answers you',
+    description: 'Blood needed near you, asks, offers and donation confirmations',
     importance: Importance.high,
   );
 
@@ -120,8 +120,7 @@ class Push extends ChangeNotifier {
     if (!Session.I.loggedIn) return;
     try {
       await Session.I.put('/api/me/push-token', {'token': token});
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   Future<void> unregister() async {

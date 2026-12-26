@@ -22,7 +22,7 @@ const String siteUrl = String.fromEnvironment(
 );
 const String appVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.6.1',
+  defaultValue: '1.7.0',
 );
 
 /// True if version [a] is newer than [b] ('1.2.0' > '1.1.9').
@@ -64,6 +64,18 @@ class Session extends ChangeNotifier {
 
   bool get loggedIn => _token != null && user != null;
   bool get isAdmin => user?['role'] == 'admin';
+
+  /// 'patient', 'donor' or 'both'. Null until the user chooses (staff see everything).
+  String? get mode => user?['mode'] as String?;
+  String get viewMode => isAdmin ? 'both' : (mode ?? 'both');
+  bool get findsBlood => viewMode != 'donor';
+  bool get donates => viewMode != 'patient';
+
+  Future<void> setMode(String m) async {
+    final res = await put('/api/me/mode', {'mode': m}) as Json;
+    await setUser(res['user'] as Json);
+  }
+
   List<String> get groups =>
       (meta?['groups'] as List?)?.cast<String>() ??
       const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];

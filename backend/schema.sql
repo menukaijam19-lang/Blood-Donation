@@ -125,3 +125,12 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT;
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+
+-- v1.7: patient / donor mode, automatic alerts, donations confirmed by both sides
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mode TEXT CHECK (mode IN ('patient','donor','both'));
+ALTER TABLE requests ADD COLUMN IF NOT EXISTS alerted INT NOT NULL DEFAULT 0;
+ALTER TABLE request_responses ADD COLUMN IF NOT EXISTS family_said TEXT CHECK (family_said IN ('yes','no'));
+ALTER TABLE request_responses ADD COLUMN IF NOT EXISTS donor_said TEXT CHECK (donor_said IN ('yes','no'));
+ALTER TABLE request_responses ADD COLUMN IF NOT EXISTS donation_id BIGINT REFERENCES donations(id) ON DELETE SET NULL;
+ALTER TABLE donations ADD COLUMN IF NOT EXISTS verified TEXT NOT NULL DEFAULT 'staff';
+CREATE INDEX IF NOT EXISTS donations_donor_idx ON donations (donor_id);

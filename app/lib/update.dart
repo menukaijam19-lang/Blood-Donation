@@ -124,7 +124,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(error != null ? 'Update not finished' : 'Updating Blood Bank'),
+      title: Text(
+        error != null ? 'Update not finished' : 'Updating Blood Bank',
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

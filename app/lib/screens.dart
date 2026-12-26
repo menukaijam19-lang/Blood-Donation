@@ -6,7 +6,9 @@ import 'package:share_plus/share_plus.dart';
 import 'api.dart';
 import 'forms.dart';
 import 'google_login.dart';
+import 'home.dart';
 import 'push.dart';
+import 'role.dart';
 import 'update.dart';
 import 'widgets.dart';
 
@@ -176,18 +178,69 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
-  int tab = 0;
-  final keys = List.generate(5, (_) => UniqueKey());
+class ShellTab {
+  const ShellTab(this.id, this.label, this.icon, this.selected);
+  final String id, label;
+  final IconData icon, selected;
+}
 
-  void go(int i) => setState(() {
-    tab = i;
-    keys[i] = UniqueKey();
+/// Bottom tabs for each way of using the app.
+List<ShellTab> shellTabs() {
+  final s = Session.I;
+  const home = ShellTab('home', 'Home', Icons.home_outlined, Icons.home);
+  const find = ShellTab('find', 'Find donors', Icons.search, Icons.search);
+  const profile = ShellTab(
+    'profile',
+    'Profile',
+    Icons.person_outline,
+    Icons.person,
+  );
+  return [
+    home,
+    if (s.findsBlood) find,
+    switch (s.viewMode) {
+      'patient' => const ShellTab(
+        'requests',
+        'My requests',
+        Icons.assignment_outlined,
+        Icons.assignment,
+      ),
+      'donor' => const ShellTab(
+        'requests',
+        'Who needs blood',
+        Icons.campaign_outlined,
+        Icons.campaign,
+      ),
+      _ => const ShellTab(
+        'requests',
+        'Requests',
+        Icons.campaign_outlined,
+        Icons.campaign,
+      ),
+    },
+    profile,
+    if (s.isAdmin)
+      const ShellTab('bank', 'Bank', Icons.inventory_2_outlined, Icons.inventory_2),
+  ];
+}
+
+class _HomeShellState extends State<HomeShell> {
+  String tab = 'home';
+  final keys = <String, Key>{};
+
+  void go(String id) => setState(() {
+    tab = id;
+    keys[id] = UniqueKey();
   });
+
+  void _sessionChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
+    Session.I.addListener(_sessionChanged);
     Push.I.onOpen = _openFromNotification;
     final p = Push.I.pending;
     if (p != null) {
@@ -200,6 +253,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    Session.I.removeListener(_sessionChanged);
     if (Push.I.onOpen == _openFromNotification) Push.I.onOpen = null;
     super.dispose();
   }
@@ -225,16 +279,28 @@ class _HomeShellState extends State<HomeShell> {
     go(tab);
   }
 
+  Widget page(String id) {
+    final k = keys[id] ??= UniqueKey();
+    return switch (id) {
+      'find' => FindTab(key: k),
+      'requests' => RequestsTab(key: k),
+      'profile' => ProfileTab(key: k),
+      'bank' => AdminTab(key: k),
+      _ => HomeTab(key: k, onGo: go),
+    };
+  }
+
+  String? _mode;
+
   @override
   Widget build(BuildContext context) {
-    final admin = Session.I.isAdmin;
-    final pages = [
-      HomeTab(key: keys[0], onGo: go),
-      FindTab(key: keys[1]),
-      RequestsTab(key: keys[2]),
-      ProfileTab(key: keys[3]),
-      if (admin) AdminTab(key: keys[4]),
-    ];
+    // a new mode means new data on every tab
+    if (_mode != null && _mode != Session.I.viewMode) keys.clear();
+    _mode = Session.I.viewMode;
+    final tabs = shellTabs();
+    // the mode can change in Profile; stay on a tab that still exists
+    var index = tabs.indexWhere((t) => t.id == tab);
+    if (index < 0) index = tabs.indexWhere((t) => t.id == 'profile');
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
@@ -261,36 +327,25 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      drawer: AppDrawer(tab: tab, onGo: go, shell: context, onAsks: openAsks),
-      body: IndexedStack(index: tab, children: pages),
+      drawer: AppDrawer(
+        tab: tabs[index].id,
+        onGo: go,
+        shell: context,
+        onAsks: openAsks,
+      ),
+      body: IndexedStack(
+        index: index,
+        children: [for (final t in tabs) page(t.id)],
+      ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: go,
+        selectedIndex: index,
+        onDestinationSelected: (i) => go(tabs[i].id),
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.search),
-            label: 'Find donors',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign),
-            label: 'Requests',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-          if (admin)
-            const NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2),
-              label: 'Bank',
+          for (final t in tabs)
+            NavigationDestination(
+              icon: Icon(t.icon),
+              selectedIcon: Icon(t.selected),
+              label: t.label,
             ),
         ],
       ),
@@ -307,8 +362,8 @@ class AppDrawer extends StatelessWidget {
     required this.shell,
     required this.onAsks,
   });
-  final int tab;
-  final ValueChanged<int> onGo;
+  final String tab;
+  final ValueChanged<String> onGo;
 
   final BuildContext shell;
   final VoidCallback onAsks;
@@ -322,7 +377,7 @@ class AppDrawer extends StatelessWidget {
     Widget item(
       IconData icon,
       String label, {
-      int? goTo,
+      String? goTo,
       VoidCallback? onTap,
       Widget? subtitle,
       Color? color,
@@ -437,9 +492,18 @@ class AppDrawer extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                 children: [
                   section('Menu'),
-                  item(Icons.home_outlined, 'Home', goTo: 0),
-                  item(Icons.search, 'Find donors', goTo: 1),
-                  item(Icons.campaign_outlined, 'Blood requests', goTo: 2),
+                  item(Icons.home_outlined, 'Home', goTo: 'home'),
+                  if (s.findsBlood)
+                    item(Icons.search, 'Find donors', goTo: 'find'),
+                  item(
+                    Icons.campaign_outlined,
+                    s.viewMode == 'patient'
+                        ? 'My requests'
+                        : s.viewMode == 'donor'
+                        ? 'Who needs blood'
+                        : 'Blood requests',
+                    goTo: 'requests',
+                  ),
                   item(
                     Icons.add_circle_outline,
                     'I need blood',
@@ -452,12 +516,24 @@ class AppDrawer extends StatelessWidget {
                     subtitle: const Text('Asks you received and sent'),
                     onTap: onAsks,
                   ),
-                  item(Icons.person_outline, 'My profile', goTo: 3),
+                  item(Icons.person_outline, 'My profile', goTo: 'profile'),
                   if (s.isAdmin)
                     item(
                       Icons.inventory_2_outlined,
                       'Blood bank (staff)',
-                      goTo: 4,
+                      goTo: 'bank',
+                    ),
+                  if (!s.isAdmin)
+                    item(
+                      modeIcons[s.viewMode]!,
+                      'How I use the app',
+                      subtitle: Text(modeTitles[s.viewMode]!),
+                      onTap: () => Navigator.push(
+                        shell,
+                        MaterialPageRoute(
+                          builder: (_) => const RoleScreen(changing: true),
+                        ),
+                      ),
                     ),
                   section('Settings and help'),
                   item(
@@ -552,238 +628,50 @@ Future<void> openRequest(BuildContext context, int id) => Navigator.push(
 );
 
 Future<void> newRequest(BuildContext context, {String? group}) async {
-  final id = await Navigator.push<int>(
+  final r = await Navigator.push<Json>(
     context,
     MaterialPageRoute(builder: (_) => RequestFormScreen(group: group)),
   );
-  if (id != null && context.mounted) {
-    showMsg(
-      context,
-      'Request posted. Ask the donors below, and share it so more people see it.',
-    );
-    await openRequest(context, id);
-  }
-}
-
-// ===================== Home =====================
-class HomeTab extends StatelessWidget {
-  const HomeTab({super.key, required this.onGo});
-  final ValueChanged<int> onGo;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Session.I;
-    return Loader<List>(
-      cacheKey: 'home',
-      load: () => Future.wait([
-        s.get('/api/stats'),
-        s.get('/api/requests', {'status': 'active'}),
-        s.get('/api/me'),
-      ]),
-      builder: (context, data, reload) {
-        final stats = data[0] as Json,
-            reqs = (data[1] as List).cast<Json>(),
-            me = data[2] as Json;
-        final donor = me['donor'] as Json?;
-        s.myGroup = donor?['blood_group'] as String?;
-        final firstName = (s.user?['full_name'] ?? '')
-            .toString()
-            .split(' ')
-            .first;
-        return RefreshIndicator(
-          onRefresh: reload,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              const UpdateBanner(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Row(
-                  children: [
-                    const Icon(Icons.water_drop, color: brandRed),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Namaste, $firstName',
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _ActionCard(
-                        icon: Icons.local_hospital_outlined,
-                        title: 'I need blood',
-                        text: 'Post a request and reach donors',
-                        primary: true,
-                        onTap: () async {
-                          await newRequest(context);
-                          reload();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ActionCard(
-                        icon: Icons.volunteer_activism_outlined,
-                        title: donor == null
-                            ? 'Become a donor'
-                            : 'I can donate',
-                        text: donor == null
-                            ? 'Register in 1 minute'
-                            : (donor['eligible'] == true
-                                  ? 'See who needs blood'
-                                  : 'Eligible from ${fmtDate(donor['next_eligible'])}'),
-                        onTap: () async {
-                          if (donor == null) {
-                            final ok = await Navigator.push<bool>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const DonorFormScreen(),
-                              ),
-                            );
-                            if (ok == true && context.mounted) {
-                              showMsg(
-                                context,
-                                'Thank you for registering as a donor!',
-                              );
-                              reload();
-                            }
-                          } else {
-                            onGo(2);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Row(
-                  children: [
-                    _Stat('${stats['donors']}', 'donors'),
-                    _Stat('${stats['eligible']}', 'can give now'),
-                    _Stat('${stats['open_requests']}', 'need blood'),
-                    _Stat('${stats['fulfilled']}', 'helped'),
-                  ],
-                ),
-              ),
-              _AsksCard(me['asks'] as Json?, onReturn: reload),
-              const SectionTitle('Blood in stock'),
-              StockGrid(stats['stock'] as List),
-              SectionTitle(
-                'People who need blood',
-                trailing: TextButton(
-                  onPressed: () => onGo(2),
-                  child: const Text('See all'),
-                ),
-              ),
-              if (reqs.isEmpty)
-                const EmptyState(
-                  icon: Icons.favorite_border,
-                  title: 'No one is waiting right now',
-                  text: 'New requests will appear here.',
-                )
-              else
-                for (final r in reqs.take(5))
-                  RequestCard(
-                    r,
-                    onTap: () async {
-                      await openRequest(context, r['id']);
-                      reload();
-                    },
-                  ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.text,
-    required this.onTap,
-    this.primary = false,
-  });
-  final IconData icon;
-  final String title, text;
-  final VoidCallback onTap;
-  final bool primary;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: primary ? brandRed : Theme.of(context).colorScheme.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: BorderSide(color: primary ? brandRed : Colors.grey.shade300),
-    ),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        height: 130,
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: primary ? Colors.white : brandRed, size: 28),
-            const Spacer(),
-            Text(
-              title,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                color: primary ? Colors.white : null,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: primary
-                    ? Colors.white.withValues(alpha: .9)
-                    : Colors.grey.shade700,
-              ),
-            ),
-          ],
-        ),
+  if (r == null || !context.mounted) return;
+  final n = (r['alerted'] as num?)?.toInt() ?? 0;
+  final where = r['wide'] == true ? 'across Nepal' : 'in ${r['district']}';
+  final share = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: Icon(
+        n > 0 ? Icons.notifications_active : Icons.campaign_outlined,
+        color: n > 0 ? okGreen : warnAmber,
+        size: 36,
       ),
-    ),
-  );
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.label);
-  final String value, label;
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+      title: const Text('Request posted'),
+      content: Text(
+        n > 0
+            ? 'We sent an alert to $n matching donor${n == 1 ? '' : 's'} $where. '
+                  'When someone offers to help you will get a notification with their number.\n\n'
+                  'Sharing the request reaches even more people.'
+            : 'No matching donor with alerts on was found yet. Donors who open the app will still see your request.\n\n'
+                  'Share it on WhatsApp, Viber or Facebook so more people see it.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('View request'),
         ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-          textAlign: TextAlign.center,
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(c, true),
+          icon: const Icon(Icons.share_outlined, size: 18),
+          label: const Text('Share'),
         ),
       ],
     ),
   );
+  if (share == true) {
+    await shareText(
+      requestShareText(r),
+      subject: '${r['blood_group']} blood needed',
+    );
+  }
+  if (context.mounted) await openRequest(context, r['id'] as int);
 }
 
 // ===================== Find donors =====================
@@ -941,74 +829,89 @@ class RequestsTab extends StatefulWidget {
 }
 
 class _RequestsTabState extends State<RequestsTab> {
-  String view = 'active';
+  late String view = switch (Session.I.viewMode) {
+    'patient' => 'mine',
+    'donor' => Session.I.myGroup != null ? 'for_me' : 'active',
+    _ => 'active',
+  };
   int version = 0;
-  bool forMe = false;
+
+  Map<String, String> get query => switch (view) {
+    'mine' => {'mine': '1', 'status': 'all'},
+    'for_me' => {'status': 'active', 'for_me': '1'},
+    _ => {'status': 'active'},
+  };
 
   @override
   Widget build(BuildContext context) {
-    final myGroup = Session.I.myGroup;
-    final mineOnly = forMe && myGroup != null && view == 'active';
+    final s = Session.I;
+    final m = s.viewMode;
+    final segments = <ButtonSegment<String>>[
+      if (m != 'patient' && s.myGroup != null)
+        ButtonSegment(value: 'for_me', label: Text('For my ${s.myGroup}')),
+      if (m != 'patient')
+        const ButtonSegment(value: 'active', label: Text('All active')),
+      if (m != 'donor')
+        const ButtonSegment(value: 'mine', label: Text('My requests')),
+    ];
+    if (!segments.any((x) => x.value == view)) view = segments.first.value;
+    final title = switch (m) {
+      'patient' => 'My requests',
+      'donor' => 'Who needs blood',
+      _ => 'Blood requests',
+    };
+    final subtitle = switch (view) {
+      'mine' => 'Requests you posted. Tap one to see donors who offered and confirm donations.',
+      'for_me' => 'Patients your blood is safe for. Nearby ones first.',
+      _ => 'Everyone who needs blood right now.',
+    };
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await newRequest(context);
-          setState(() => version++);
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Request blood'),
-      ),
+      floatingActionButton: s.findsBlood
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                await newRequest(context);
+                setState(() => version++);
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Request blood'),
+            )
+          : null,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Blood requests',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'active', label: Text('Active')),
-                ButtonSegment(value: 'mine', label: Text('My requests')),
-                ButtonSegment(value: 'all', label: Text('All')),
-              ],
-              selected: {view},
-              onSelectionChanged: (s) => setState(() => view = s.first),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text(
+              subtitle,
+              style: TextStyle(color: Colors.grey.shade700),
             ),
           ),
-          if (view == 'active' && myGroup != null)
+          if (segments.length > 1)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FilterChip(
-                  label: Text('Where my $myGroup blood can help'),
-                  selected: forMe,
-                  onSelected: (v) => setState(() => forMe = v),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  segments: segments,
+                  selected: {view},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (x) => setState(() => view = x.first),
                 ),
               ),
             ),
-          const SizedBox(height: 8),
           Expanded(
             child: Loader<List>(
-              key: ValueKey('$view$version$mineOnly'),
-              cacheKey: 'requests:$view:$mineOnly',
-              load: () async => await Session.I.get(
-                '/api/requests',
-                view == 'mine'
-                    ? {'mine': '1', 'status': 'all'}
-                    : {'status': view, if (mineOnly) 'for_me': '1'},
-              ) as List,
+              key: ValueKey('$view$version'),
+              cacheKey: 'requests:$view',
+              load: () async => await s.get('/api/requests', query) as List,
               builder: (context, data, reload) {
                 final list = data.cast<Json>();
                 return RefreshIndicator(
@@ -1017,17 +920,30 @@ class _RequestsTabState extends State<RequestsTab> {
                       ? ListView(
                           children: [
                             EmptyState(
-                              icon: Icons.campaign_outlined,
-                              title: view == 'mine'
-                                  ? 'You have not posted any request'
-                                  : mineOnly
-                                  ? 'No one needs your blood group right now'
-                                  : 'No requests right now',
-                              text: view == 'mine'
-                                  ? 'When a patient needs blood, post a request and donors can offer to help.'
-                                  : mineOnly
-                                  ? 'Thank you for being ready. Turn off the filter to see all requests.'
-                                  : 'New requests will appear here.',
+                              icon: view == 'mine'
+                                  ? Icons.assignment_outlined
+                                  : Icons.favorite_border,
+                              title: switch (view) {
+                                'mine' => 'You have not posted a request',
+                                'for_me' =>
+                                  'No one needs your blood group right now',
+                                _ => 'No requests right now',
+                              },
+                              text: switch (view) {
+                                'mine' => 'When a patient needs blood, post a request. Matching donors near you get an alert straight away.',
+                                'for_me' => 'Thank you for being ready. We will alert you when someone does.',
+                                _ => 'New requests will appear here.',
+                              },
+                              action: view == 'mine'
+                                  ? FilledButton.icon(
+                                      onPressed: () async {
+                                        await newRequest(context);
+                                        reload();
+                                      },
+                                      icon: const Icon(Icons.add),
+                                      label: const Text('Request blood'),
+                                    )
+                                  : null,
                             ),
                           ],
                         )
@@ -1117,6 +1033,214 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     }
   }
 
+  /// Donation yes/no. Without [donorId] I answer as the donor.
+  Future<void> answer(Json r, bool donated, {int? donorId}) async {
+    try {
+      final res = await Session.I.post(
+        donorId == null
+            ? '/api/requests/${r['id']}/donated'
+            : '/api/requests/${r['id']}/responses/$donorId/donated',
+        {'donated': donated},
+      ) as Json;
+      if (mounted) {
+        showMsg(context, switch (res['status']) {
+          'recorded' => 'Donation recorded. Thank you!',
+          'waiting' => 'Saved. We asked the other side to confirm.',
+          _ => 'Saved',
+        });
+      }
+      refresh();
+    } catch (e) {
+      if (mounted) showMsg(context, e, error: true);
+    }
+  }
+
+  Widget _stateLine(IconData icon, Color color, String text) => Row(
+    children: [
+      Icon(icon, color: color, size: 18),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        ),
+      ),
+    ],
+  );
+
+  /// Under each donor who offered: did they give blood?
+  Widget _donationFooter(Json r, Json d) {
+    final staff = Session.I.isAdmin;
+    final id = d['id'] as int;
+    Widget yes(String label) => FilledButton.tonal(
+      onPressed: () => answer(r, true, donorId: id),
+      style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+      child: Text(label),
+    );
+    Widget no(String label) => TextButton(
+      onPressed: () => answer(r, false, donorId: id),
+      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+      child: Text(label),
+    );
+    final yesLabel = staff ? 'Confirm donation' : 'Yes, donated';
+    return switch (d['donation']) {
+      'recorded' => _stateLine(Icons.verified, okGreen, 'Donation recorded'),
+      'family_said_yes' => Row(
+        children: [
+          Expanded(
+            child: _stateLine(
+              Icons.hourglass_top,
+              warnAmber,
+              'Waiting for the donor to confirm',
+            ),
+          ),
+          if (staff) yes('Confirm'),
+        ],
+      ),
+      'donor_said_yes' => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _stateLine(
+            Icons.help_outline,
+            warnAmber,
+            'Says they donated. Is that right?',
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [no('No'), const SizedBox(width: 6), yes(yesLabel)],
+          ),
+        ],
+      ),
+      'disputed' => Row(
+        children: [
+          Expanded(
+            child: _stateLine(
+              Icons.report_outlined,
+              brandRed,
+              staff
+                  ? 'Answers do not match'
+                  : 'Not confirmed. Staff will check.',
+            ),
+          ),
+          yes(staff ? 'Confirm' : 'Yes, donated'),
+        ],
+      ),
+      'no' => Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Marked as not donated',
+              style: TextStyle(color: Colors.grey.shade700),
+            ),
+          ),
+          yes(staff ? 'Confirm donation' : 'They donated'),
+        ],
+      ),
+      _ => Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Did they give blood?',
+              style: TextStyle(color: Colors.grey.shade800),
+            ),
+          ),
+          no('Not yet'),
+          const SizedBox(width: 4),
+          yes(yesLabel),
+        ],
+      ),
+    };
+  }
+
+  /// For a donor who offered: tell us when you have donated.
+  Widget _myDonation(Json r) {
+    final st = r['my_donation'];
+    final (Color bg, Widget body) = switch (st) {
+      'recorded' => (
+        okGreen.withValues(alpha: .08),
+        _stateLine(
+          Icons.verified,
+          okGreen,
+          'Your donation is recorded. Thank you!',
+        ),
+      ),
+      'donor_said_yes' => (
+        warnAmber.withValues(alpha: .08),
+        _stateLine(
+          Icons.hourglass_top,
+          warnAmber,
+          'Waiting for the family to confirm your donation.',
+        ),
+      ),
+      'disputed' => (
+        brandRed.withValues(alpha: .06),
+        _stateLine(
+          Icons.report_outlined,
+          brandRed,
+          'You and the family answered differently. Blood bank staff will check.',
+        ),
+      ),
+      'family_said_yes' => (
+        warnAmber.withValues(alpha: .08),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _stateLine(
+              Icons.help_outline,
+              warnAmber,
+              'The family says you donated. Is that right?',
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => answer(r, false),
+                    child: const Text('No'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => answer(r, true),
+                    child: const Text('Yes, I donated'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      _ => (
+        Colors.grey.shade100,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'After you give blood, tap below so your donation is counted.',
+              style: TextStyle(color: Colors.grey.shade800),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: () => answer(r, true),
+              icon: const Icon(Icons.check),
+              label: const Text('I donated'),
+            ),
+          ],
+        ),
+      ),
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: body,
+    );
+  }
+
   Future<void> act(Future<void> Function() f, String done) async {
     try {
       await f();
@@ -1165,6 +1289,33 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                       ),
                       icon: const Icon(Icons.share_outlined),
                       label: const Text('Share on WhatsApp, Viber, Facebook…'),
+                    ),
+                  ),
+                if ((owner || s.isAdmin) && active && r['alerted'] != null)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: okGreen.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.notifications_active_outlined,
+                          color: okGreen,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            (r['alerted'] as num) > 0
+                                ? '${r['alerted']} matching donor${r['alerted'] == 1 ? ' was' : 's were'} alerted. '
+                                      'You get a notification when someone offers.'
+                                : 'No donor with alerts on matched yet. Share the request or ask donors below.',
+                            style: const TextStyle(fontSize: 13.5),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 Padding(
@@ -1245,15 +1396,19 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                               if (active && r['can_respond'] == true)
                                 Expanded(
                                   child: r['i_responded'] == true
-                                      ? OutlinedButton(
-                                          onPressed: () => act(
-                                            () => s.delete(
-                                              '/api/requests/${r['id']}/respond',
-                                            ),
-                                            'Your offer was withdrawn',
-                                          ),
-                                          child: const Text('Withdraw offer'),
-                                        )
+                                      ? r['my_donation'] == 'recorded'
+                                            ? const SizedBox.shrink()
+                                            : OutlinedButton(
+                                                onPressed: () => act(
+                                                  () => s.delete(
+                                                    '/api/requests/${r['id']}/respond',
+                                                  ),
+                                                  'Your offer was withdrawn',
+                                                ),
+                                                child: const Text(
+                                                  'Withdraw offer',
+                                                ),
+                                              )
                                       : FilledButton.icon(
                                           onPressed: () => respond(r),
                                           icon: const Icon(
@@ -1275,7 +1430,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                                 ),
                               ),
                             ),
-                          if (r['i_responded'] == true)
+                          if (r['i_responded'] == true) ...[
                             const Padding(
                               padding: EdgeInsets.only(top: 8),
                               child: Text(
@@ -1283,6 +1438,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                                 style: TextStyle(color: okGreen),
                               ),
                             ),
+                            _myDonation(r),
+                          ],
                         ],
                       ),
                     ),
@@ -1365,7 +1522,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                       child: Text(
                         s.isAdmin
                             ? 'No one yet. Call the donors below. They are sorted by blood group and district.'
-                            : 'No one yet. Ask the donors below. When they accept, their number shows here.',
+                            : 'No one yet. Matching donors were alerted. You can also ask the donors below.',
                         style: TextStyle(color: Colors.grey.shade700),
                       ),
                     )
@@ -1374,9 +1531,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                       DonorCard(
                         d,
                         message: d['message'],
-                        trailing: s.isAdmin && active
-                            ? _recordBtn(d, r['id'])
-                            : null,
+                        footer: _donationFooter(r, d),
                       ),
                   if (active) ...[
                     SectionTitle('Matching donors (${eligibleMatches.length})'),
@@ -1417,8 +1572,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
 }
 
 // ===================== Donation asks =====================
-class _AsksCard extends StatelessWidget {
-  const _AsksCard(this.asks, {required this.onReturn});
+class AsksCard extends StatelessWidget {
+  const AsksCard(this.asks, {super.key, required this.onReturn});
   final Json? asks;
   final Future<void> Function() onReturn;
   @override
@@ -1866,7 +2021,42 @@ class ProfileTab extends StatelessWidget {
                   '${u['phone']}${u['role'] == 'admin' ? ' · Blood bank staff' : ''}',
                 ),
               ),
-              if (donor == null)
+              if (!s.isAdmin)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: ListTile(
+                    leading: Icon(modeIcons[s.viewMode], color: brandRed),
+                    title: const Text('How I use the app'),
+                    subtitle: Text(modeTitles[s.viewMode]!),
+                    trailing: const Text(
+                      'Change',
+                      style: TextStyle(
+                        color: brandRed,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RoleScreen(changing: true),
+                        ),
+                      );
+                      reload();
+                    },
+                  ),
+                ),
+              if (!s.donates && donor != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Text(
+                    'Your donor profile is hidden while you use the app only to find blood. Choose "I want to donate" or "Both" to show it again.',
+                    style: TextStyle(color: Colors.grey.shade700),
+                  ),
+                ),
+              if (!s.donates)
+                const SizedBox.shrink()
+              else if (donor == null)
                 Card(
                   margin: const EdgeInsets.all(16),
                   child: Padding(
@@ -2006,7 +2196,7 @@ class ProfileTab extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      'Donations recorded by the blood bank will show here.',
+                      'After you give blood for a request, tap "I donated" on it. When the family confirms, it shows here.',
                       style: TextStyle(color: Colors.grey.shade700),
                     ),
                   )
@@ -2021,6 +2211,9 @@ class ProfileTab extends StatelessWidget {
                           if (h['hemoglobin'] != null)
                             'Hb ${h['hemoglobin']} g/dL',
                           if (h['request_id'] != null) 'For a patient request',
+                          h['verified'] == 'family+donor'
+                              ? 'Confirmed by you and the family'
+                              : 'Recorded by the blood bank',
                         ].join(' · '),
                       ),
                     ),
@@ -2171,6 +2364,7 @@ class AdminTab extends StatefulWidget {
 
 class _AdminTabState extends State<AdminTab> {
   String view = 'stock';
+  String patientFilter = 'active';
   int version = 0;
   final search = TextEditingController();
   String? group;
@@ -2181,23 +2375,32 @@ class _AdminTabState extends State<AdminTab> {
   Widget build(BuildContext context) {
     final s = Session.I;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          if (view == 'stock') {
-            if (await _addStock(context)) refresh();
-          } else {
-            final ok = await Navigator.push<bool>(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const DonorFormScreen(mode: 'new'),
-              ),
-            );
-            if (ok == true) refresh();
-          }
-        },
-        icon: const Icon(Icons.add),
-        label: Text(view == 'stock' ? 'Add units' : 'Add donor'),
-      ),
+      floatingActionButton: view == 'donations'
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                if (view == 'stock') {
+                  if (await _addStock(context)) refresh();
+                } else if (view == 'patients') {
+                  await newRequest(context);
+                  refresh();
+                } else {
+                  final ok = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DonorFormScreen(mode: 'new'),
+                    ),
+                  );
+                  if (ok == true) refresh();
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(switch (view) {
+                'stock' => 'Add units',
+                'patients' => 'New request',
+                _ => 'Add donor',
+              }),
+            ),
       body: Column(
         children: [
           Padding(
@@ -2218,7 +2421,7 @@ class _AdminTabState extends State<AdminTab> {
                     onPressed: () => _export(context),
                   ),
                 IconButton(
-                  tooltip: 'Manage an account (staff access)',
+                  tooltip: 'Find an account (staff access)',
                   icon: const Icon(Icons.manage_accounts_outlined),
                   onPressed: () => _manageAccount(context),
                 ),
@@ -2227,15 +2430,43 @@ class _AdminTabState extends State<AdminTab> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'stock', label: Text('Stock')),
-                ButtonSegment(value: 'donors', label: Text('All donors')),
-              ],
-              selected: {view},
-              onSelectionChanged: (x) => setState(() => view = x.first),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'stock', label: Text('Stock')),
+                  ButtonSegment(value: 'donors', label: Text('Donors')),
+                  ButtonSegment(value: 'patients', label: Text('Patients')),
+                  ButtonSegment(value: 'donations', label: Text('Donations')),
+                ],
+                selected: {view},
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                onSelectionChanged: (x) => setState(() => view = x.first),
+              ),
             ),
           ),
+          if (view == 'patients')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'active', label: Text('Waiting')),
+                    ButtonSegment(value: 'Fulfilled', label: Text('Helped')),
+                    ButtonSegment(value: 'all', label: Text('All')),
+                  ],
+                  selected: {patientFilter},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (x) =>
+                      setState(() => patientFilter = x.first),
+                ),
+              ),
+            ),
           if (view == 'donors')
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -2274,7 +2505,11 @@ class _AdminTabState extends State<AdminTab> {
             ),
           const SizedBox(height: 8),
           Expanded(
-            child: view == 'stock'
+            child: view == 'patients'
+                ? _patients()
+                : view == 'donations'
+                ? _donations()
+                : view == 'stock'
                 ? Loader<Json>(
                     key: ValueKey('stock$version'),
                     cacheKey: 'stock',
@@ -2412,6 +2647,105 @@ class _AdminTabState extends State<AdminTab> {
       ),
     );
   }
+
+  /// People who need blood: every request, with the family's details (staff only).
+  Widget _patients() => Loader<List>(
+    key: ValueKey('patients$patientFilter$version'),
+    load: () async =>
+        await Session.I.get('/api/requests', {'status': patientFilter}) as List,
+    builder: (context, data, reload) {
+      final list = data.cast<Json>();
+      if (list.isEmpty) {
+        return const EmptyState(
+          icon: Icons.local_hospital_outlined,
+          title: 'No patients here',
+          text: 'Requests from families show up here.',
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: reload,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 90),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+              child: Text(
+                '${list.length} request${list.length == 1 ? '' : 's'}',
+                style: TextStyle(color: Colors.grey.shade700),
+              ),
+            ),
+            for (final r in list)
+              RequestCard(
+                r,
+                onTap: () async {
+                  await openRequest(context, r['id'] as int);
+                  reload();
+                },
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// Every donation: at the bank, or for a patient (confirmed by family and donor).
+  Widget _donations() => Loader<List>(
+    key: ValueKey('donations$version'),
+    load: () async => await Session.I.get('/api/donations') as List,
+    builder: (context, data, reload) {
+      final list = data.cast<Json>();
+      if (list.isEmpty) {
+        return const EmptyState(
+          icon: Icons.water_drop_outlined,
+          title: 'No donations yet',
+          text: 'Donations confirmed by families and donors, or recorded by staff, show here.',
+        );
+      }
+      final both = list.where((d) => d['verified'] == 'family+donor').length;
+      return RefreshIndicator(
+        onRefresh: reload,
+        child: ListView.separated(
+          padding: const EdgeInsets.only(bottom: 40),
+          itemCount: list.length + 1,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Text(
+                  '${list.length} donation${list.length == 1 ? '' : 's'} · $both confirmed by family and donor',
+                  style: TextStyle(color: Colors.grey.shade700),
+                ),
+              );
+            }
+            final d = list[i - 1];
+            final forPatient = d['request_id'] != null;
+            return ListTile(
+              leading: GroupBadge(d['blood_group']),
+              title: Text(d['donor_name']),
+              subtitle: Text(
+                [
+                  fmtDate(d['donated_on']),
+                  forPatient
+                      ? 'for ${d['patient_name']}${d['hospital'] != null ? ' at ${d['hospital']}' : ''}'
+                      : 'to stock${d['location'] != null ? ' · ${d['location']}' : ''}',
+                ].join(' · '),
+              ),
+              trailing: d['verified'] == 'family+donor'
+                  ? const Pill('Both confirmed', color: okGreen)
+                  : Pill(
+                      d['recorded_by_name'] != null ? 'Staff' : 'Bank',
+                      color: Colors.grey.shade700,
+                    ),
+              onTap: forPatient
+                  ? () => openRequest(context, d['request_id'] as int)
+                  : null,
+            );
+          },
+        ),
+      );
+    },
+  );
 
   Future<void> _donorActions(BuildContext context, Json d) async {
     final action = await showModalBottomSheet<String>(
@@ -2571,20 +2905,22 @@ class _AdminTabState extends State<AdminTab> {
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Manage an account'),
+        title: const Text('Find an account'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Find an account by phone number to give or remove staff access.',
+              'Search by name, phone number or Gmail to give or remove staff access.',
             ),
             const SizedBox(height: 12),
             TextField(
               controller: phone,
               autofocus: true,
-              keyboardType: TextInputType.phone,
-              decoration: field('Their phone number', hint: '98XXXXXXXX'),
+              decoration: field(
+                'Name, phone or e-mail',
+                hint: 'e.g. Sita or 98XXXXXXXX',
+              ),
               onSubmitted: (_) => Navigator.pop(c, true),
             ),
           ],
@@ -2603,14 +2939,73 @@ class _AdminTabState extends State<AdminTab> {
     );
     if (go != true || phone.text.trim().isEmpty || !context.mounted) return;
     final s = Session.I;
-    Json u;
+    List<Json> found;
     try {
-      u = await s.get('/api/users', {'phone': phone.text.trim()}) as Json;
+      found = (await s.get('/api/users', {'q': phone.text.trim()}) as List)
+          .cast<Json>();
     } catch (e) {
       if (context.mounted) showMsg(context, e, error: true);
       return;
     }
     if (!context.mounted) return;
+    if (found.isEmpty) {
+      showMsg(
+        context,
+        'No account matches "${phone.text.trim()}"',
+        error: true,
+      );
+      return;
+    }
+    final Json? picked = found.length == 1
+        ? found.first
+        : await showModalBottomSheet<Json>(
+            context: context,
+            showDragHandle: true,
+            isScrollControlled: true,
+            builder: (c) => SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(c).size.height * .7,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Text(
+                        '${found.length} accounts',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    for (final x in found)
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: brandRed.withValues(alpha: .1),
+                          foregroundColor: brandRed,
+                          child: Text(
+                            x['blood_group'] ?? '–',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        title: Text(x['full_name']),
+                        subtitle: Text(
+                          [
+                            x['phone'],
+                            x['email'],
+                          ].where((v) => v != null).join(' · '),
+                        ),
+                        trailing: x['role'] == 'admin'
+                            ? const Pill('Staff', color: brandRed)
+                            : null,
+                        onTap: () => Navigator.pop(c, x),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+    if (picked == null || !context.mounted) return;
+    final u = picked;
     final isStaff = u['role'] == 'admin', isMe = u['id'] == s.user?['id'];
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -2633,11 +3028,16 @@ class _AdminTabState extends State<AdminTab> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
-                '${u['phone']} · ${isStaff
-                    ? 'Staff'
-                    : u['donor_id'] != null
-                    ? 'Donor'
-                    : 'User'} · joined ${fmtDate(u['created_at'])}',
+                [
+                  u['phone'],
+                  if (u['email'] != null) u['email'],
+                  isStaff
+                      ? 'Staff'
+                      : modeTitles[u['mode']] ??
+                            (u['donor_id'] != null ? 'Donor' : 'User'),
+                  if ((u['requests'] ?? 0) > 0) '${u['requests']} request(s)',
+                  'joined ${fmtDate(u['created_at'])}',
+                ].join(' · '),
               ),
             ),
             if (!isStaff)

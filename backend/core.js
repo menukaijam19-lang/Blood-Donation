@@ -64,7 +64,7 @@ function donorFields(b) {
   if (!PHONE_RE.test(String(b.phone).trim())) throw bad('Phone number looks wrong. Use digits, e.g. 98XXXXXXXX');
   if (!['Male', 'Female', 'Other'].includes(b.gender)) throw bad('Choose a gender');
   if (!isDate(b.dob)) throw bad('Date of birth is not a valid date');
-  if (ageOf(b.dob) < 16) throw bad('Donors must be at least 18 years old');
+  if (ageOf(b.dob) < RULES.MIN_AGE) throw bad(`Donors must be at least ${RULES.MIN_AGE} years old`);
   const w = Number(b.weight_kg);
   if (!(w > 20 && w < 250)) throw bad('Weight should be in kg, e.g. 60');
   const last = clean(b.last_donation);
@@ -97,7 +97,8 @@ async function checkStaff(u) {
   return one("UPDATE users SET role='admin' WHERE id=$1 RETURNING *", [u.id]);
 }
 const publicUser = (u) => ({ id: u.id, full_name: u.full_name, phone: u.phone, role: u.role,
-  email: u.email || null, address: u.address || null, google: !!u.google_sub });
+  email: u.email || null, address: u.address || null, google: !!u.google_sub, mode: u.mode || null });
+const MODES = ['patient', 'donor', 'both'];
 
 // ---------- Google sign-in ----------
 const GOOGLE_CLIENT_ID = '75489241225-uetv2cfrumpneqou282fmfnjd18h1ojh.apps.googleusercontent.com';
@@ -159,7 +160,8 @@ async function findDonors({ group, compatible, district, search, eligible }, isA
   }
   if (district) { args.push(`%${district}%`); where.push(`district ILIKE $${args.length}`); }
   if (search) { args.push(`%${search}%`); where.push(`(full_name ILIKE $${args.length} OR phone ILIKE $${args.length} OR coalesce(email,'') ILIKE $${args.length} OR coalesce(address,'') ILIKE $${args.length})`); }
-  if (!isAdmin) where.push('consent AND available');
+  // people who chose "I need blood" only are not listed as donors
+  if (!isAdmin) where.push(`consent AND available AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id=donors.user_id AND u.mode='patient')`);
   const rows = await q(`SELECT * FROM donors ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY full_name`, args);
   let out = rows.map(withElig);
   if (eligible) out = out.filter((d) => d.eligible);
@@ -261,37 +263,140 @@ async function fcmAccessToken(sa) {
   fcmAuth = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: sa.client_email };
   return fcmAuth.token;
 }
-async function sendPush(userId, { title, body, data }) {
-  const raw = store().fcm;
-  if (!raw || !userId) return;
-  const sa = typeof raw === 'string' ? JSON.parse(raw) : raw;
+async function sendPush(userId, msg) {
+  if (!store().fcm || !userId) return;
   const tokens = (await q('SELECT token FROM push_tokens WHERE user_id=$1', [userId])).map((r) => r.token);
-  if (!tokens.length) return;
+  await sendToTokens(tokens, msg);
+}
+// one alert per phone, a few at a time (Workers limit how many fetches one request can make)
+const MAX_ALERTS = 40;
+async function sendToTokens(tokens, { title, body, data }) {
+  const raw = store().fcm;
+  if (!raw || !tokens.length) return;
+  const sa = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const access = await fcmAccessToken(sa);
   const strData = Object.fromEntries(Object.entries(data || {}).map(([k, v]) => [k, String(v)]));
-  for (const token of tokens) {
-    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
-      method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: {
-        token, notification: { title, body }, data: strData,
-        android: { priority: 'HIGH', notification: { channel_id: 'blood_alerts', sound: 'default', icon: 'ic_stat_blood', color: '#B3261E' } },
-      } }),
-    });
-    if (res.status === 404 || res.status === 400) {
-      const e = await res.json().catch(() => ({}));
-      const code = JSON.stringify(e);
-      // app uninstalled / token expired
-      if (res.status === 404 || code.includes('UNREGISTERED') || code.includes('registration token')) await q('DELETE FROM push_tokens WHERE token=$1', [token]);
-    } else if (!res.ok) {
-      console.error('FCM send failed', res.status, await res.text().catch(() => ''));
-    }
+  for (let i = 0; i < tokens.length; i += 8) {
+    await Promise.all(tokens.slice(i, i + 8).map((token) => sendOne(sa, access, token, title, body, strData)));
   }
 }
-function notify(userId, msg) {
-  const p = sendPush(userId, msg).catch((e) => console.error('push', e.message));
-  const t = store().tasks;
-  if (t) t.push(p);
+async function sendOne(sa, access, token, title, body, data) {
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+    method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: {
+      token, notification: { title, body }, data,
+      android: { priority: 'HIGH', notification: { channel_id: 'blood_alerts', sound: 'default', icon: 'ic_stat_blood', color: '#B3261E' } },
+    } }),
+  });
+  if (res.status === 404 || res.status === 400) {
+    const code = JSON.stringify(await res.json().catch(() => ({})));
+    // app uninstalled / token expired
+    if (res.status === 404 || code.includes('UNREGISTERED') || code.includes('registration token')) await q('DELETE FROM push_tokens WHERE token=$1', [token]);
+  } else if (!res.ok) {
+    console.error('FCM send failed', res.status, await res.text().catch(() => ''));
+  }
 }
+const later = (p) => {
+  const safe = p.catch((e) => console.error('push', e.message));
+  const t = store().tasks;
+  if (t) t.push(safe);
+};
+const notify = (userId, msg) => later(sendPush(userId, msg));
+
+// ---------- Alert matching donors when a request is posted ----------
+// Same district first. Critical requests (or no donor nearby) go to all of Nepal.
+async function matchingDonors(r, exceptUser) {
+  const rows = (await q(`SELECT d.* FROM donors d JOIN users u ON u.id=d.user_id
+      WHERE d.blood_group = ANY($1) AND d.consent AND d.available AND u.id <> $2 AND coalesce(u.mode,'both') <> 'patient'`,
+  [COMPATIBLE[r.blood_group], exceptUser || 0])).map(withElig).filter((d) => d.eligible);
+  const near = (d) => d.district.trim().toLowerCase() === r.district.trim().toLowerCase();
+  const nearby = rows.filter(near);
+  const list = r.urgency === 'Critical' || !nearby.length ? rows : nearby;
+  // nearby, then exact group, before others
+  list.sort((a, b) => (near(b) - near(a)) || ((b.blood_group === r.blood_group) - (a.blood_group === r.blood_group)));
+  return { list, wide: list.length > nearby.length };
+}
+async function alertDonors(r, me) {
+  const { list, wide } = await matchingDonors(r, me.id);
+  if (!list.length) return { alerted: 0, wide: false };
+  const ids = list.map((d) => d.user_id);
+  const toks = await q('SELECT user_id, token FROM push_tokens WHERE user_id = ANY($1)', [ids]);
+  // keep the donor order, one or two phones each, at most MAX_ALERTS
+  const tokens = ids.flatMap((id) => toks.filter((t) => t.user_id === id).map((t) => t.token)).slice(0, MAX_ALERTS);
+  const reached = new Set(toks.filter((t) => tokens.includes(t.token)).map((t) => t.user_id)).size;
+  const tag = r.urgency === 'Normal' ? '' : ` (${r.urgency})`;
+  later(sendToTokens(tokens, {
+    title: `\u{1FA78} ${r.blood_group} blood needed${tag}`,
+    body: `${r.units} unit${r.units === 1 ? '' : 's'} at ${r.hospital}, ${r.district}. Your blood group can help. Tap to see and offer.`,
+    data: { type: 'request', request_id: r.id },
+  }));
+  await q('UPDATE requests SET alerted=$1 WHERE id=$2', [reached, r.id]);
+  return { alerted: reached, matched: list.length, wide };
+}
+
+// ---------- Donation tracking ----------
+// A donation for a request counts when the family and the donor both say yes (or staff confirm it).
+async function finishDonation(c, r, resp, verified, staffId) {
+  const d = (await c.query('SELECT * FROM donors WHERE id=$1', [resp.donor_id])).rows[0];
+  const don = (await c.query(`INSERT INTO donations (donor_id, request_id, donated_on, units, location, recorded_by, verified)
+    VALUES ($1,$2,CURRENT_DATE,1,$3,$4,$5) RETURNING *`, [d.id, r.id, `${r.hospital}, ${r.district}`, staffId || null, verified])).rows[0];
+  await c.query('UPDATE request_responses SET donation_id=$1 WHERE id=$2', [don.id, resp.id]);
+  await c.query('UPDATE donors SET last_donation=GREATEST(COALESCE(last_donation, $1::date), $1::date) WHERE id=$2', [don.donated_on, d.id]);
+  await refreshStatus(r.id, c);
+  const next = eligibility({ ...d, last_donation: don.donated_on, available: true }).next_eligible;
+  notify(d.user_id, {
+    title: '\u2764\uFE0F Thank you for donating!',
+    body: `Your donation for ${maskName(r.patient_name)} is recorded. You can donate again from ${next}.`,
+    data: { type: 'request', request_id: r.id },
+  });
+  if (r.user_id && r.user_id !== staffId) {
+    notify(r.user_id, {
+      title: `\u2705 Donation recorded: ${maskName(d.full_name)}`,
+      body: `${maskName(d.full_name)}'s donation for ${maskName(r.patient_name)} is counted on your request.`,
+      data: { type: 'request', request_id: r.id },
+    });
+  }
+  return don;
+}
+// side: 'family' (owner / staff) or 'donor'
+async function answerDonation(ctx, r, donorId, side, said) {
+  const isStaff = ctx.user.role === 'admin' && side === 'family';
+  return tx(async (c) => {
+    const resp = (await c.query('SELECT * FROM request_responses WHERE request_id=$1 AND donor_id=$2 FOR UPDATE', [r.id, donorId])).rows[0];
+    if (!resp) throw new HttpError(404, 'This donor has not offered on this request');
+    if (resp.donation_id) throw new HttpError(422, 'This donation is already recorded');
+    const col = side === 'family' ? 'family_said' : 'donor_said';
+    await c.query(`UPDATE request_responses SET ${col}=$1 WHERE id=$2`, [said ? 'yes' : 'no', resp.id]);
+    const now = { ...resp, [col]: said ? 'yes' : 'no' };
+    if (said && (isStaff || (now.family_said === 'yes' && now.donor_said === 'yes'))) {
+      await finishDonation(c, r, resp, isStaff ? 'staff' : 'family+donor', isStaff ? ctx.user.id : null);
+      return { status: 'recorded' };
+    }
+    if (said) {
+      // ask the other side to confirm
+      const d = (await c.query('SELECT user_id, full_name FROM donors WHERE id=$1', [donorId])).rows[0];
+      if (side === 'family') {
+        notify(d.user_id, {
+          title: `\u{1FA78} Did you donate for ${maskName(r.patient_name)}?`,
+          body: `The family says you gave blood at ${r.hospital}. Tap to confirm so it is counted.`,
+          data: { type: 'request', request_id: r.id },
+        });
+      } else if (r.user_id) {
+        notify(r.user_id, {
+          title: `${maskName(d.full_name)} says they donated`,
+          body: `Please confirm that ${maskName(d.full_name)} gave blood for ${maskName(r.patient_name)}.`,
+          data: { type: 'request', request_id: r.id },
+        });
+      }
+      return { status: 'waiting' };
+    }
+    return { status: 'no' };
+  });
+}
+// Where a donation stands, for the app
+const donationState = (x) => (x.donation_id ? 'recorded'
+  : x.family_said === 'no' || x.donor_said === 'no' ? (x.family_said === 'yes' || x.donor_said === 'yes' ? 'disputed' : 'no')
+    : x.family_said === 'yes' ? 'family_said_yes' : x.donor_said === 'yes' ? 'donor_said_yes' : 'offered');
 
 // ---------- Routes ----------
 const routes = [];
@@ -327,8 +432,9 @@ route('POST', '/api/auth/google/complete', async ({ body }) => {
   if (!PHONE_RE.test(phone)) throw bad('Phone number looks wrong. Use digits, e.g. 98XXXXXXXX');
   if (await one('SELECT 1 FROM users WHERE google_sub=$1', [g.sub])) throw new HttpError(409, 'This Google account is already registered. Continue with Google to log in.');
   if (await one('SELECT 1 FROM users WHERE phone=$1', [phone])) throw new HttpError(409, 'This phone number is already used by another account.');
-  const u = await checkStaff(await one('INSERT INTO users (full_name, phone, google_sub, email, address) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-    [clean(body.full_name), phone, g.sub, g.email, clean(body.address)]));
+  const mode = MODES.includes(body.mode) ? body.mode : null;
+  const u = await checkStaff(await one('INSERT INTO users (full_name, phone, google_sub, email, address, mode) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+    [clean(body.full_name), phone, g.sub, g.email, clean(body.address), mode]));
   await q('UPDATE donors SET user_id=$1 WHERE phone=$2 AND user_id IS NULL', [u.id, phone]);
   return { token: signToken(u), user: publicUser(u) };
 });
@@ -349,7 +455,23 @@ route('GET', '/api/me', async (ctx) => {
       (SELECT COUNT(*)::int FROM donor_asks WHERE requester_id=$1 AND status='Pending') AS sent_pending,
       (SELECT COUNT(*)::int FROM donor_asks WHERE requester_id=$1 AND status='Accepted' AND responded_at > now() - interval '7 days') AS sent_accepted`,
   [me.id, donor ? donor.id : 0]);
-  return { user: publicUser(me), donor: donor || null, history, asks };
+  // donations waiting for my yes / no
+  const confirm = await q(`SELECT x.request_id, d.full_name AS donor_name, r.patient_name, r.hospital, r.blood_group,
+        CASE WHEN d.user_id=$1 THEN 'donor' ELSE 'family' END AS side
+      FROM request_responses x JOIN donors d ON d.id=x.donor_id JOIN requests r ON r.id=x.request_id
+      WHERE x.donation_id IS NULL AND x.created_at > now() - interval '30 days' AND (
+        (d.user_id=$1 AND x.family_said='yes' AND x.donor_said IS NULL) OR
+        (r.user_id=$1 AND x.donor_said='yes' AND x.family_said IS NULL))
+      ORDER BY x.created_at DESC LIMIT 20`, [me.id]);
+  return {
+    user: publicUser(me), donor: donor || null, history, asks,
+    confirm: confirm.map((c) => ({ ...c, donor_name: maskName(c.donor_name), patient_name: maskName(c.patient_name) })),
+  };
+});
+route('PUT', '/api/me/mode', async (ctx) => {
+  const me = requireUser(ctx);
+  if (!MODES.includes(ctx.body.mode)) throw bad('Choose how you will use the app');
+  return { user: publicUser(await one('UPDATE users SET mode=$1 WHERE id=$2 RETURNING *', [ctx.body.mode, me.id])) };
 });
 route('PUT', '/api/me/push-token', async (ctx) => {
   const me = requireUser(ctx);
@@ -409,6 +531,14 @@ route('DELETE', '/api/me', async (ctx) => {
 // Staff: manage app accounts
 route('GET', '/api/users', async (ctx) => {
   requireAdmin(ctx);
+  const text = clean(ctx.query.q);
+  if (text) {
+    return q(`SELECT u.id, u.full_name, u.phone, u.email, u.role, u.mode, u.created_at, d.id AS donor_id, d.blood_group,
+        (SELECT COUNT(*)::int FROM requests r WHERE r.user_id=u.id) AS requests
+      FROM users u LEFT JOIN donors d ON d.user_id=u.id
+      WHERE u.full_name ILIKE $1 OR u.phone ILIKE $1 OR coalesce(u.email,'') ILIKE $1 ORDER BY u.full_name LIMIT 50`, [`%${text}%`]);
+  }
+  // app 1.6 looks up one phone number
   const phone = normPhone(ctx.query.phone);
   if (!phone) throw bad('Enter a phone number');
   const u = await one(`SELECT u.id, u.full_name, u.phone, u.role, u.created_at, d.id AS donor_id, d.blood_group
@@ -614,11 +744,22 @@ route('POST', '/api/donations', async (ctx) => {
     const don = (await c.query(`INSERT INTO donations (donor_id, request_id, donated_on, units, location, hemoglobin, recorded_by)
       VALUES ($1,$2,$3,1,$4,$5,$6) RETURNING *`, [d.id, requestId, on, clean(b.location), b.hemoglobin ? Number(b.hemoglobin) : null, ctx.user.id])).rows[0];
     await c.query('UPDATE donors SET last_donation=GREATEST(COALESCE(last_donation, $1::date), $1::date) WHERE id=$2', [on, d.id]);
-    if (requestId) await refreshStatus(requestId, c);
-    else await c.query(`INSERT INTO stock_lots (blood_group, units, collected_on, expires_on, source, donation_id) VALUES ($1,1,$2,$3,$4,$5)`,
+    if (requestId) {
+      await c.query(`UPDATE request_responses SET donation_id=$1, family_said='yes', donor_said='yes'
+        WHERE request_id=$2 AND donor_id=$3 AND donation_id IS NULL`, [don.id, requestId, d.id]);
+      await refreshStatus(requestId, c);
+    } else await c.query(`INSERT INTO stock_lots (blood_group, units, collected_on, expires_on, source, donation_id) VALUES ($1,1,$2,$3,$4,$5)`,
       [d.blood_group, on, addDays(on, RULES.SHELF_LIFE_DAYS), `Donation by ${d.full_name}`, don.id]);
     return don;
   });
+});
+
+route('GET', '/api/donations', async (ctx) => {
+  requireAdmin(ctx);
+  return q(`SELECT x.*, d.full_name AS donor_name, d.blood_group, d.phone AS donor_phone,
+      r.patient_name, r.hospital, r.district AS request_district, u.full_name AS recorded_by_name
+    FROM donations x JOIN donors d ON d.id=x.donor_id LEFT JOIN requests r ON r.id=x.request_id
+    LEFT JOIN users u ON u.id=x.recorded_by ORDER BY x.donated_on DESC, x.id DESC LIMIT 300`);
 });
 
 // Requests
@@ -631,14 +772,17 @@ route('GET', '/api/requests', async (ctx) => {
   if (st === 'active' || !st) where.push(`${ACTIVE} AND (needed_by IS NULL OR needed_by >= CURRENT_DATE - 1) AND created_at > now() - interval '30 days'`);
   else if (st !== 'all') { args.push(st); where.push(`status=$${args.length}`); }
   if (ctx.query.group) { args.push(ctx.query.group); where.push(`blood_group=$${args.length}`); }
+  let order = ORDER;
   if (ctx.query.for_me === '1') {
     requireUser(ctx);
-    const d = await one('SELECT blood_group FROM donors WHERE user_id=$1', [ctx.user.id]);
+    const d = await one('SELECT blood_group, district FROM donors WHERE user_id=$1', [ctx.user.id]);
     if (!d) throw new HttpError(422, 'Create your donor profile first');
     args.push(CAN_GIVE_TO[d.blood_group]); where.push(`blood_group = ANY($${args.length})`);
+    args.push(ctx.user.id); where.push(`user_id IS DISTINCT FROM $${args.length}`);
+    args.push(d.district.trim().toLowerCase()); order = `(lower(trim(district)) = $${args.length}) DESC, ${ORDER}`;
   }
   if (ctx.query.mine === '1') { requireUser(ctx); args.push(ctx.user.id); where.push(`user_id=$${args.length}`); }
-  let rows = await q(`SELECT * FROM requests ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${ORDER} LIMIT 200`, args);
+  let rows = await q(`SELECT * FROM requests ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order} LIMIT 200`, args);
   rows = await decorateRequests(rows);
   return rows.map((r) => (canSeeRequest(r, ctx.user) ? r : requestPublic(r)));
 });
@@ -653,10 +797,13 @@ route('POST', '/api/requests', async (ctx) => {
   if (b.urgency && !['Normal', 'Urgent', 'Critical'].includes(b.urgency)) throw bad('Choose an urgency');
   const nb = clean(b.needed_by);
   if (nb && !isDate(nb)) throw bad('Needed-by date is not valid');
-  return one(`INSERT INTO requests (user_id, patient_name, blood_group, units, component, hospital, district, contact_name, contact_phone, urgency, needed_by, reason)
+  if (nb && nb < addDays(today(), -1)) throw bad('Needed-by date is in the past');
+  const r = await one(`INSERT INTO requests (user_id, patient_name, blood_group, units, component, hospital, district, contact_name, contact_phone, urgency, needed_by, reason)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
     [me.id, clean(b.patient_name), b.blood_group, u, clean(b.component) || 'Whole blood', clean(b.hospital), clean(b.district),
       clean(b.contact_name), normPhone(b.contact_phone), b.urgency || 'Normal', nb, clean(b.reason)]);
+  const sent = await alertDonors(r, me);
+  return { ...r, alerted: sent.alerted, matched: sent.matched || 0, wide: sent.wide };
 });
 route('GET', '/api/requests/:id', async (ctx) => {
   requireUser(ctx);
@@ -670,10 +817,17 @@ route('GET', '/api/requests/:id', async (ctx) => {
   const out = { ...(isOwner || isAdmin || iResponded ? dr : requestPublic(dr)), compatible_groups: COMPATIBLE[r.blood_group], is_owner: isOwner };
   out.can_respond = !!myDonor && COMPATIBLE[r.blood_group].includes(myDonor.blood_group);
   out.i_responded = iResponded;
+  if (iResponded) {
+    const mine = await one('SELECT * FROM request_responses WHERE request_id=$1 AND donor_id=$2', [r.id, myDonor.id]);
+    out.my_donation = donationState(mine);
+  }
   if (isOwner || isAdmin) {
     // Donors who offered agreed to be contacted
-    out.responders = (await q(`SELECT x.message, x.created_at AS responded_at, d.* FROM request_responses x JOIN donors d ON d.id=x.donor_id
-      WHERE x.request_id=$1 ORDER BY x.created_at`, [r.id])).map((d) => ({ ...donorContact(withElig(d)), message: d.message, responded_at: d.responded_at }));
+    out.responders = (await q(`SELECT x.message, x.created_at AS responded_at, x.family_said, x.donor_said, x.donation_id, d.*
+      FROM request_responses x JOIN donors d ON d.id=x.donor_id
+      WHERE x.request_id=$1 ORDER BY x.created_at`, [r.id])).map((d) => ({
+      ...donorContact(withElig(d)), message: d.message, responded_at: d.responded_at, donation: donationState(d),
+    }));
     const donors = await findDonors({ group: r.blood_group, compatible: true }, false);
     const sameDistrict = (d) => d.district.toLowerCase() === r.district.toLowerCase() ? 0 : 1;
     donors.sort((a, b) => (b.eligible - a.eligible) || ((a.blood_group === r.blood_group ? 0 : 1) - (b.blood_group === r.blood_group ? 0 : 1)) || (sameDistrict(a) - sameDistrict(b)));
@@ -703,8 +857,25 @@ route('POST', '/api/requests/:id/respond', async (ctx) => {
 });
 route('DELETE', '/api/requests/:id/respond', async (ctx) => {
   const me = requireUser(ctx);
-  await q('DELETE FROM request_responses WHERE request_id=$1 AND donor_id=(SELECT id FROM donors WHERE user_id=$2)', [ctx.params.id, me.id]);
+  await q('DELETE FROM request_responses WHERE request_id=$1 AND donation_id IS NULL AND donor_id=(SELECT id FROM donors WHERE user_id=$2)', [ctx.params.id, me.id]);
   return { ok: true };
+});
+// family (or staff): "this donor gave blood" / "did not"
+route('POST', '/api/requests/:id/responses/:donor/donated', async (ctx) => {
+  requireUser(ctx);
+  const r = await one('SELECT * FROM requests WHERE id=$1', [ctx.params.id]);
+  if (!r) throw new HttpError(404, 'Request not found');
+  if (r.user_id !== ctx.user.id && ctx.user.role !== 'admin') throw new HttpError(403, 'Only the family who posted this request can confirm donors');
+  return answerDonation(ctx, r, ctx.params.donor, 'family', ctx.body.donated !== false);
+});
+// donor: "I donated" / "I did not"
+route('POST', '/api/requests/:id/donated', async (ctx) => {
+  const me = requireUser(ctx);
+  const r = await one('SELECT * FROM requests WHERE id=$1', [ctx.params.id]);
+  if (!r) throw new HttpError(404, 'Request not found');
+  const d = await one('SELECT id FROM donors WHERE user_id=$1', [me.id]);
+  if (!d) throw new HttpError(422, 'Create your donor profile first');
+  return answerDonation({ ...ctx, user: { ...me, role: 'user' } }, r, d.id, 'donor', ctx.body.donated !== false);
 });
 route('PATCH', '/api/requests/:id/status', async (ctx) => {
   requireUser(ctx);
@@ -796,7 +967,7 @@ async function handle(req) {
     const auth = req.authorization || '';
     if (auth.startsWith('Bearer ')) {
       const p = verifyToken(auth.slice(7));
-      if (p) user = await one('SELECT id, full_name, phone, role, email, address, google_sub FROM users WHERE id=$1', [p.sub]);
+      if (p) user = await one('SELECT id, full_name, phone, role, email, address, google_sub, mode FROM users WHERE id=$1', [p.sub]);
     }
     const out = await match.handler({ params, body, query: Object.fromEntries(url.searchParams), user, ip: req.ip });
     return { status: req.method === 'POST' ? 201 : 200, json: out };

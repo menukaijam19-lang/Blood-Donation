@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'push.dart';
+import 'role.dart';
 import 'screens.dart';
 import 'widgets.dart';
 
@@ -61,7 +62,10 @@ class BloodBankApp extends StatelessWidget {
               ),
             );
           }
-          return s.loggedIn ? const HomeShell() : const AuthScreen();
+          if (!s.loggedIn) return const AuthScreen();
+          // new users (and users from before v1.7) choose once
+          if (s.mode == null && !s.isAdmin) return const RoleScreen();
+          return const HomeShell();
         },
       ),
     );

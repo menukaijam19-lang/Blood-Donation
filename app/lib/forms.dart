@@ -259,6 +259,7 @@ class _DonorFormScreenState extends State<DonorFormScreen> {
       final s = Session.I;
       if (widget.mode == 'me') {
         await s.put('/api/me/donor', body);
+        s.myGroup = group;
       } else if (isNew) {
         await s.post('/api/donors', body);
       } else {
@@ -536,7 +537,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         'needed_by': neededBy,
         'reason': reason.text.trim(),
       }) as Json;
-      if (mounted) Navigator.pop(context, r['id']);
+      if (mounted) Navigator.pop(context, r);
     } catch (e) {
       setState(() => error = e.toString());
     } finally {
